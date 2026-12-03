@@ -106,7 +106,7 @@ class GMAssetRange(Document):
 			else:
 				# For large datasets, use background job
 				frappe.enqueue(
-					method='mobilytics.gmao_settings.doctype.gm_asset_range.gm_asset_range.relink_assets_background',
+					method='pibigmao.gmao_settings.doctype.gm_asset_range.gm_asset_range.relink_assets_background',
 					asset_class=self.asset_class,
 					asset_range_name=self.name,
 					user=frappe.session.user,

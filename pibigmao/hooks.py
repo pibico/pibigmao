@@ -1,7 +1,7 @@
 from . import __version__ as app_version
 
-app_name = "mobilytics"
-app_title = "Mobilytics AIoT"
+app_name = "pibigmao"
+app_title = "pibigmao"
 app_publisher = "pibiCo"
 app_description = "GMAO HVAC with AI and IoT"
 app_icon = "octicon octicon-file-directory"
@@ -13,34 +13,34 @@ app_license = "MIT"
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/mobilytics/css/mobilytics.css"
-app_include_js = "/assets/mobilytics/js/mobilytics.js"
+# app_include_css = "/assets/pibigmao/css/pibigmao.css"
+app_include_js = "/assets/pibigmao/js/pibigmao.js"
 
 # include js, css files in header of web template
-# web_include_css = "/assets/mobilytics/css/mobilytics.css"
-# web_include_js = "/assets/mobilytics/js/mobilytics.js"
+# web_include_css = "/assets/pibigmao/css/pibigmao.css"
+# web_include_js = "/assets/pibigmao/js/pibigmao.js"
 
 # include custom scss in every website theme (without file extension ".scss")
-# website_theme_scss = "mobilytics/public/scss/website"
+# website_theme_scss = "pibigmao/public/scss/website"
 
 # include js, css files in header of web form
 # webform_include_js = {"doctype": "public/js/doctype.js"}
 # webform_include_css = {"doctype": "public/css/doctype.css"}
 
-brand_html = '<div><img style="max-height: 45px;" src="/assets/mobilytics/images/logo.svg"> Mobilytics <strong style="color: #5d0a18;">AIoT</strong></div>'
+brand_html = '<div><img style="max-height: 45px;" src="/assets/pibigmao/images/logo.svg"> pibigmao</div>'
 
 website_context = {
-  "favicon": "/assets/mobilytics/favicon.ico",
-  "splash_image": "/assets/mobilytics/images/logo_large.svg",
-  "app_name": "Mobilytics AIoT",
-  "app_logo": "/assets/mobilytics/images/logo.svg"
+  "favicon": "/assets/pibigmao/favicon.ico",
+  "splash_image": "/assets/pibigmao/images/logo_large.svg",
+  "app_name": "pibigmao",
+  "app_logo": "/assets/pibigmao/images/logo.svg"
 }
 
 # include js in page
 # page_js = {"page" : "public/js/file.js"}
 
 app_include_icons = [
-	"mobilytics/icons/timeless/icons.svg"
+	"pibigmao/icons/timeless/icons.svg"
 ]
 
 # include js in doctype views
@@ -69,20 +69,20 @@ app_include_icons = [
 # Installation
 # ------------
 
-# before_install = "mobilytics.install.before_install"
-# after_install = "mobilytics.install.after_install"
+# before_install = "pibigmao.install.before_install"
+# after_install = "pibigmao.install.after_install"
 
 # Uninstallation
 # ------------
 
-# before_uninstall = "mobilytics.uninstall.before_uninstall"
-# after_uninstall = "mobilytics.uninstall.after_uninstall"
+# before_uninstall = "pibigmao.uninstall.before_uninstall"
+# after_uninstall = "pibigmao.uninstall.after_uninstall"
 
 # Desk Notifications
 # ------------------
 # See frappe.core.notifications.get_notification_config
 
-# notification_config = "mobilytics.notifications.get_notification_config"
+# notification_config = "pibigmao.notifications.get_notification_config"
 
 # Permissions
 # -----------
@@ -121,39 +121,39 @@ app_include_icons = [
 
 # scheduler_events = {
 #	"all": [
-#		"mobilytics.tasks.all"
+#		"pibigmao.tasks.all"
 #	],
 #	"daily": [
-#		"mobilytics.tasks.daily"
+#		"pibigmao.tasks.daily"
 #	],
 #	"hourly": [
-#		"mobilytics.tasks.hourly"
+#		"pibigmao.tasks.hourly"
 #	],
 #	"weekly": [
-#		"mobilytics.tasks.weekly"
+#		"pibigmao.tasks.weekly"
 #	]
 #	"monthly": [
-#		"mobilytics.tasks.monthly"
+#		"pibigmao.tasks.monthly"
 #	]
 # }
 
 # Testing
 # -------
 
-# before_tests = "mobilytics.install.before_tests"
+# before_tests = "pibigmao.install.before_tests"
 
 # Overriding Methods
 # ------------------------------
 #
 # override_whitelisted_methods = {
-#	"frappe.desk.doctype.event.event.get_events": "mobilytics.event.get_events"
+#	"frappe.desk.doctype.event.event.get_events": "pibigmao.event.get_events"
 # }
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
 # along with any modifications made in other Frappe apps
 # override_doctype_dashboards = {
-#	"Task": "mobilytics.task.get_dashboard_data"
+#	"Task": "pibigmao.task.get_dashboard_data"
 # }
 
 # exempt linked doctypes from being automatically cancelled
@@ -162,13 +162,13 @@ app_include_icons = [
 
 # Request Events
 # ----------------
-# before_request = ["mobilytics.utils.before_request"]
-# after_request = ["mobilytics.utils.after_request"]
+# before_request = ["pibigmao.utils.before_request"]
+# after_request = ["pibigmao.utils.after_request"]
 
 # Job Events
 # ----------
-# before_job = ["mobilytics.utils.before_job"]
-# after_job = ["mobilytics.utils.after_job"]
+# before_job = ["pibigmao.utils.before_job"]
+# after_job = ["pibigmao.utils.after_job"]
 
 # User Data Protection
 # --------------------
@@ -198,7 +198,7 @@ user_data_fields = [
 # --------------------------------
 
 # auth_hooks = [
-#	"mobilytics.auth.validate"
+#	"pibigmao.auth.validate"
 # ]
 
 fixtures = [

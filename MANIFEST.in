@@ -4,15 +4,15 @@ include *.json
 include *.md
 include *.py
 include *.txt
-recursive-include mobilytics *.css
-recursive-include mobilytics *.csv
-recursive-include mobilytics *.html
-recursive-include mobilytics *.ico
-recursive-include mobilytics *.js
-recursive-include mobilytics *.json
-recursive-include mobilytics *.md
-recursive-include mobilytics *.png
-recursive-include mobilytics *.py
-recursive-include mobilytics *.svg
-recursive-include mobilytics *.txt
-recursive-exclude mobilytics *.pyc
+recursive-include pibigmao *.css
+recursive-include pibigmao *.csv
+recursive-include pibigmao *.html
+recursive-include pibigmao *.ico
+recursive-include pibigmao *.js
+recursive-include pibigmao *.json
+recursive-include pibigmao *.md
+recursive-include pibigmao *.png
+recursive-include pibigmao *.py
+recursive-include pibigmao *.svg
+recursive-include pibigmao *.txt
+recursive-exclude pibigmao *.pyc

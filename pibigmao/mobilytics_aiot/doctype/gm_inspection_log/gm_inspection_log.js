@@ -73,7 +73,7 @@ frappe.ui.form.on('GM Inspection Log', {
 
 function fetch_maintenance_activities(frm) {
   frappe.call({
-    method: 'mobilytics.gmao_settings.utils.fetch_maintenance_activities',
+    method: 'pibigmao.gmao_settings.utils.fetch_maintenance_activities',
     args: {
       work_order: frm.doc.work_order,
       asset: frm.doc.asset,

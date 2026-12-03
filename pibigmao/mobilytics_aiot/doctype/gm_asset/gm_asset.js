@@ -102,7 +102,7 @@ frappe.ui.form.on('GM Asset', {
     if (frm.doc.address && !frm.doc.project) {
       // Call the server-side method to get related projects
       frappe.call({
-        method: "mobilytics.gmao_settings.utils.get_first_related_project",
+        method: "pibigmao.gmao_settings.utils.get_first_related_project",
         args: {
           address: frm.doc.address
         },
@@ -153,7 +153,7 @@ frappe.ui.form.on('GM Asset', {
     if (frm.doc.project) {
       frm.set_value('address', null);
       frappe.call({
-        method: 'mobilytics.gmao_settings.utils.get_addresses_from_project',
+        method: 'pibigmao.gmao_settings.utils.get_addresses_from_project',
         args: {
           project: frm.doc.project
         },
@@ -191,7 +191,7 @@ frappe.ui.form.on('GM Asset', {
     if (frm.doc.address && !frm.doc.project) {
       // Call the server-side method to get related projects
       frappe.call({
-        method: "mobilytics.gmao_settings.utils.get_first_related_project",
+        method: "pibigmao.gmao_settings.utils.get_first_related_project",
         args: {
           address: frm.doc.address
         },
@@ -211,7 +211,7 @@ frappe.ui.form.on('GM Asset', {
   preffix: function(frm) {
     if (frm.doc.preffix) {
       frappe.call({
-        method: 'mobilytics.gmao_settings.utils.get_new_id_asset',
+        method: 'pibigmao.gmao_settings.utils.get_new_id_asset',
         args: {
           preffix: frm.doc.preffix
         },
@@ -226,7 +226,7 @@ frappe.ui.form.on('GM Asset', {
   validate: function(frm) {
     if (!frm.doc.id_asset && frm.doc.preffix) {
       frappe.call({
-        method: 'mobilytics.gmao_settings.utils.get_new_id_asset',
+        method: 'pibigmao.gmao_settings.utils.get_new_id_asset',
         args: {
           preffix: frm.doc.preffix
         },

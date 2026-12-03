@@ -27,7 +27,7 @@ frappe.ui.form.on('GM Asset Range', {
       frm.add_custom_button(__('Relink All Assets'), function() {
         // First get count of affected assets
         frappe.call({
-          method: 'mobilytics.gmao_settings.doctype.gm_asset_range.gm_asset_range.get_linked_assets_count',
+          method: 'pibigmao.gmao_settings.doctype.gm_asset_range.gm_asset_range.get_linked_assets_count',
           args: {
             asset_class: frm.doc.asset_class
           },

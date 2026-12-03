@@ -3,11 +3,11 @@ from setuptools import setup, find_packages
 with open("requirements.txt") as f:
 	install_requires = f.read().strip().split("\n")
 
-# get version from __version__ variable in mobilytics/__init__.py
-from mobilytics import __version__ as version
+# get version from __version__ variable in pibigmao/__init__.py
+from pibigmao import __version__ as version
 
 setup(
-	name="mobilytics",
+	name="pibigmao",
 	version=version,
 	description="GMAO HVAC with AI and IoT",
 	author="pibiCo",

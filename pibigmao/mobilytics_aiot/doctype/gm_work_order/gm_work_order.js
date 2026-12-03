@@ -124,7 +124,7 @@ async function gmFileDescription(frm) {
 
 function create_follow_up_work_order(frm, responsible) {
   frappe.call({
-    method: 'mobilytics.gmao_settings.utils.create_follow_up_work_order',
+    method: 'pibigmao.gmao_settings.utils.create_follow_up_work_order',
     args: {
       original_work_order: frm.doc.name,
       responsible: responsible
@@ -203,7 +203,7 @@ function show_fill_assets_dialog(frm) {
 
 function fill_all_assets(dialog, address, asset_classes, existing_assets) {
   frappe.call({
-    method: 'mobilytics.gmao_settings.utils.get_assets_by_address',
+    method: 'pibigmao.gmao_settings.utils.get_assets_by_address',
     args: {
       address: address,
       asset_classes: JSON.stringify(asset_classes),
@@ -241,7 +241,7 @@ function fill_all_assets(dialog, address, asset_classes, existing_assets) {
 
 function fill_assets(frm, selected_assets, dialog) {
   frappe.call({
-    method: 'mobilytics.gmao_settings.utils.fill_assets',
+    method: 'pibigmao.gmao_settings.utils.fill_assets',
     args: {
       work_order: frm.doc.name,
       selected_assets: JSON.stringify(selected_assets)
@@ -321,7 +321,7 @@ function setup_project_query(frm) {
 function setup_address_query(frm) {
   if (frm.doc.project) {
     frappe.call({
-      method: 'mobilytics.gmao_settings.utils.get_addresses_from_project',
+      method: 'pibigmao.gmao_settings.utils.get_addresses_from_project',
       args: {
         project: frm.doc.project
       },
