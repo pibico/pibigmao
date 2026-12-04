@@ -1,15 +1,15 @@
 frappe.treeview_settings["GM Employee"] = {
-	get_tree_nodes: "erpnext.setup.doctype.employee.employee.get_children",
+	get_tree_nodes: "pibigmao.gmao_erpnext.doctype.gm_employee.gm_employee.get_children",
 	filters: [
 		{
 			fieldname: "company",
-			fieldtype: "Select",
-			options: ["All Companies"].concat(erpnext.utils.get_tree_options("company")),
+			fieldtype: "Link",
+			options: "GM Company",
 			label: __("Company"),
-			default: erpnext.utils.get_tree_default("company"),
 		},
 	],
-	breadcrumb: "Hr",
+	root_label: "All Companies",
+	breadcrumb: "GMAO ERPNext",
 	disable_add_node: true,
 	get_tree_root: false,
 	toolbar: [

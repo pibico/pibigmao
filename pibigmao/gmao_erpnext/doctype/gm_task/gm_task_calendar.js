@@ -15,7 +15,7 @@ frappe.views.calendar["GM Task"] = {
 		{
 			fieldtype: "Link",
 			fieldname: "project",
-			options: "Project",
+			options: "GM Project",
 			label: __("Project"),
 		},
 	],

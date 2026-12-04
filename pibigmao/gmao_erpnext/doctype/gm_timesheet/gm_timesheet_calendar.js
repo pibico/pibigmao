@@ -18,15 +18,15 @@ frappe.views.calendar["GM Timesheet"] = {
 		{
 			fieldtype: "Link",
 			fieldname: "project",
-			options: "Project",
+			options: "GM Project",
 			label: __("Project"),
 		},
 		{
 			fieldtype: "Link",
 			fieldname: "employee",
-			options: "Employee",
+			options: "GM Employee",
 			label: __("Employee"),
 		},
 	],
-	get_events_method: "erpnext.projects.doctype.timesheet.timesheet.get_events",
+	get_events_method: "pibigmao.gmao_erpnext.doctype.gm_timesheet.gm_timesheet.get_events",
 };

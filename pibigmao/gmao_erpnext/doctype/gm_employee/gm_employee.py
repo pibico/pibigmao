@@ -9,11 +9,9 @@ from frappe.permissions import (
 	has_permission,
 	remove_user_permission,
 )
-from frappe.utils import cstr, getdate, today, validate_email_address
+from frappe.utils import comma_or, cstr, getdate, today, validate_email_address
 from frappe.utils.deprecations import deprecated
 from frappe.utils.nestedset import NestedSet
-
-from erpnext.utilities.transaction_base import delete_events
 
 
 class EmployeeUserDisabledError(frappe.ValidationError):
@@ -32,9 +30,9 @@ class GMEmployee(NestedSet):
 		self.employee = self.name
 
 	def validate(self):
-		from erpnext.controllers.status_updater import validate_status
-
-		validate_status(self.status, ["Active", "Inactive", "Suspended", "Left"])
+		valid_statuses = ["Active", "Inactive", "Suspended", "Left"]
+		if self.status not in valid_statuses:
+			frappe.throw(_("Status must be one of {0}").format(comma_or(valid_statuses)))
 
 		self.employee = self.name
 		self.set_employee_name()
@@ -42,14 +40,6 @@ class GMEmployee(NestedSet):
 		self.validate_email()
 		self.validate_status()
 		self.validate_reports_to()
-		department_to_restore = self.flags.pop("department_to_restore", None)
-		if (
-			self.department
-			and self.has_value_changed("department")
-			and self.department != department_to_restore
-		):
-			if frappe.db.get_value("Department", self.department, "disabled"):
-				frappe.throw(_("Cannot assign a disabled Department"))
 		self.set_preferred_email()
 		self.validate_preferred_email()
 
@@ -116,18 +106,18 @@ class GMEmployee(NestedSet):
 
 		if employee_user_permission_exists and not self.create_user_permission:
 			remove_user_permission("GM Employee", self.name, self.user_id, ignore_permissions=True)
-			remove_user_permission("Company", self.company, self.user_id, ignore_permissions=True)
+			remove_user_permission("GM Company", self.company, self.user_id, ignore_permissions=True)
 		elif not employee_user_permission_exists and self.create_user_permission:
 			add_user_permission("GM Employee", self.name, self.user_id, ignore_permissions=True)
-			add_user_permission("Company", self.company, self.user_id, ignore_permissions=True)
+			add_user_permission("GM Company", self.company, self.user_id, ignore_permissions=True)
 
 	def update_user(self):
 		# add employee role if missing
 		user = frappe.get_doc("User", self.user_id)
 		user.flags.ignore_permissions = True
 
-		if "GM Employee" not in user.get("roles"):
-			user.append_roles("GM Employee")
+		if frappe.db.exists("Role", "Employee") and "Employee" not in [d.role for d in user.get("roles")]:
+			user.append_roles("Employee")
 
 		# copy details like Fullname, DOB and Image to User
 		if self.employee_name and not (user.first_name and user.last_name):
@@ -278,6 +268,28 @@ class GMEmployee(NestedSet):
 			frappe.cache().hdel("employees_with_number", prev_number)
 
 
+def delete_events(ref_type, ref_name):
+	"""Delete Events linked to this document (inlined from erpnext.utilities.transaction_base)."""
+	events = (
+		frappe.db.sql_list(
+			""" SELECT
+			distinct `tabEvent`.name
+		from
+			`tabEvent`, `tabEvent Participants`
+		where
+			`tabEvent`.name = `tabEvent Participants`.parent
+			and `tabEvent Participants`.reference_doctype = %s
+			and `tabEvent Participants`.reference_docname = %s
+		""",
+			(ref_type, ref_name),
+		)
+		or []
+	)
+
+	if events:
+		frappe.delete_doc("Event", events, for_reload=True)
+
+
 def get_admin_roles() -> set[str]:
 	"""Roles that administer the site: System Manager, Administrator and roles that can edit users or roles."""
 	roles = {"Administrator", "System Manager"}
@@ -295,9 +307,9 @@ def validate_employee_role(doc, method=None, ignore_emp_check=False):
 			return
 
 	user_roles = [d.role for d in doc.get("roles")]
-	if "GM Employee" in user_roles:
+	if "Employee" in user_roles:
 		frappe.msgprint(_("User {0}: Removed Employee role as there is no mapped employee.").format(doc.name))
-		doc.get("roles").remove(doc.get("roles", {"role": "GM Employee"})[0])
+		doc.get("roles").remove(doc.get("roles", {"role": "Employee"})[0])
 
 	if "Employee Self Service" in user_roles:
 		frappe.msgprint(
@@ -309,7 +321,7 @@ def validate_employee_role(doc, method=None, ignore_emp_check=False):
 @deprecated
 def update_user_permissions(doc, method):
 	# formerly called via User hook
-	if "GM Employee" in [d.role for d in doc.get("roles")]:
+	if "Employee" in [d.role for d in doc.get("roles")]:
 		if not has_permission("User Permission", ptype="write", raise_exception=False):
 			return
 		employee = frappe.get_doc("GM Employee", {"user_id": doc.name})
@@ -320,61 +332,6 @@ def get_employee_email(employee_doc):
 	return (
 		employee_doc.get("user_id") or employee_doc.get("personal_email") or employee_doc.get("company_email")
 	)
-
-
-def get_holiday_list_for_employee(employee, raise_exception=True):
-	if employee:
-		holiday_list, company = frappe.get_cached_value("GM Employee", employee, ["holiday_list", "company"])
-	else:
-		holiday_list = ""
-		company = frappe.db.get_single_value("Global Defaults", "default_company")
-
-	if not holiday_list:
-		holiday_list = frappe.get_cached_value("Company", company, "default_holiday_list")
-
-	if not holiday_list and raise_exception:
-		frappe.throw(
-			_("Please set a default Holiday List for Employee {0} or Company {1}").format(employee, company)
-		)
-
-	return holiday_list
-
-
-def is_holiday(employee, date=None, raise_exception=True, only_non_weekly=False, with_description=False):
-	"""
-	Returns True if given Employee has an holiday on the given date
-	        :param employee: Employee `name`
-	        :param date: Date to check. Will check for today if None
-	        :param raise_exception: Raise an exception if no holiday list found, default is True
-	        :param only_non_weekly: Check only non-weekly holidays, default is False
-	"""
-
-	holiday_list = get_holiday_list_for_employee(employee, raise_exception)
-	if not date:
-		date = today()
-
-	if not holiday_list:
-		return False
-
-	filters = {"parent": holiday_list, "holiday_date": date}
-	if only_non_weekly:
-		filters["weekly_off"] = False
-
-	holidays = frappe.get_all("Holiday", fields=["description"], filters=filters, pluck="description")
-
-	if with_description:
-		return len(holidays) > 0, holidays
-
-	return len(holidays) > 0
-
-
-@frappe.whitelist()
-def deactivate_sales_person(status=None, employee=None):
-	frappe.has_permission("GM Employee", doc=employee, ptype="write", throw=True)
-	if status == "Left":
-		sales_person = frappe.db.get_value("Sales Person", {"GM Employee": employee})
-		if sales_person:
-			frappe.db.set_value("Sales Person", sales_person, "enabled", 0)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -462,7 +419,7 @@ def get_children(doctype, parent=None, company=None, is_root=False, is_tree=Fals
 
 	if is_root:
 		parent = ""
-	if parent and company and parent != company:
+	if parent and parent not in (company, "All Companies"):
 		filters.append(["reports_to", "=", parent])
 	else:
 		filters.append(["reports_to", "=", ""])
@@ -529,8 +486,6 @@ def _get_contact_details(employee: str) -> dict:
 			"personal_email",
 			"user_id",
 			"cell_number",
-			"designation",
-			"department",
 		],
 		as_dict=True,
 	)
@@ -550,6 +505,4 @@ def _get_contact_details(employee: str) -> dict:
 		"contact_display": contact_data.get("employee_name"),
 		"contact_email": employee_email,
 		"contact_mobile": contact_data.get("cell_number"),
-		"contact_designation": contact_data.get("designation"),
-		"contact_department": contact_data.get("department"),
 	}

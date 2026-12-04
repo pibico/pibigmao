@@ -3,75 +3,14 @@
 frappe.ui.form.on("GM Project", {
 	setup(frm) {
 		frm.make_methods = {
-			Timesheet: () => {
-				open_form(frm, "Timesheet", "Timesheet Detail", "time_logs");
-			},
-			"Purchase Order": () => {
-				open_form(frm, "Purchase Order", "Purchase Order Item", "items");
-			},
-			"Purchase Receipt": () => {
-				open_form(frm, "Purchase Receipt", "Purchase Receipt Item", "items");
-			},
-			"Purchase Invoice": () => {
-				open_form(frm, "Purchase Invoice", "Purchase Invoice Item", "items");
+			"GM Timesheet": () => {
+				open_form(frm, "GM Timesheet", "GM Timesheet Detail", "time_logs");
 			},
 		};
-	},
-	onload: function (frm) {
-		const so = frm.get_docfield("sales_order");
-		so.get_route_options_for_new_doc = () => {
-			if (frm.is_new()) return {};
-			return {
-				customer: frm.doc.customer,
-				project_name: frm.doc.name,
-			};
-		};
-
-		frm.set_query("user", "users", function () {
-			return {
-				query: "erpnext.projects.doctype.project.project.get_users_for_project",
-			};
-		});
-
-		frm.set_query("department", function (doc) {
-			return {
-				filters: {
-					company: doc.company,
-				},
-			};
-		});
-
-		// sales order
-		frm.set_query("sales_order", function () {
-			var filters = {
-				project: ["in", frm.doc.__islocal ? [""] : [frm.doc.name, ""]],
-				company: frm.doc.company,
-			};
-
-			if (frm.doc.customer) {
-				filters["customer"] = frm.doc.customer;
-			}
-
-			return {
-				filters: filters,
-			};
-		});
-
-		frm.set_query("cost_center", () => {
-			return {
-				filters: {
-					company: frm.doc.company,
-				},
-			};
-		});
 	},
 
 	refresh: function (frm) {
-		if (frm.doc.__islocal) {
-			frm.web_link && frm.web_link.remove();
-		} else {
-			frm.add_web_link("/projects?project=" + encodeURIComponent(frm.doc.name));
-
+		if (!frm.doc.__islocal) {
 			frm.trigger("show_dashboard");
 		}
 		frm.trigger("set_custom_buttons");
@@ -97,14 +36,14 @@ frappe.ui.form.on("GM Project", {
 
 			frm.trigger("set_project_status_button");
 
-			if (frappe.model.can_read("Task")) {
+			if (frappe.model.can_read("GM Task")) {
 				frm.add_custom_button(
 					__("Gantt Chart"),
 					function () {
 						frappe.route_options = {
 							project: frm.doc.name,
 						};
-						frappe.set_route("List", "Task", "Gantt");
+						frappe.set_route("List", "GM Task", "Gantt");
 					},
 					__("View")
 				);
@@ -114,13 +53,13 @@ frappe.ui.form.on("GM Project", {
 					() => {
 						frappe
 							.call(
-								"erpnext.projects.doctype.project.project.create_kanban_board_if_not_exists",
+								"pibigmao.gmao_erpnext.doctype.gm_project.gm_project.create_kanban_board_if_not_exists",
 								{
 									project: frm.doc.name,
 								}
 							)
 							.then((r) => {
-								frappe.set_route("List", "Task", "Kanban", r.message);
+								frappe.set_route("List", "GM Task", "Kanban", r.message);
 							});
 					},
 					__("View")
@@ -131,7 +70,7 @@ frappe.ui.form.on("GM Project", {
 
 	update_costing_and_billing: function (frm) {
 		frappe.call({
-			method: "erpnext.projects.doctype.project.project.update_costing_and_billing",
+			method: "pibigmao.gmao_erpnext.doctype.gm_project.gm_project.update_costing_and_billing",
 			args: { project: frm.doc.name },
 			freeze: true,
 			freeze_message: __("Updating Costing and Billing fields against this Project..."),
@@ -177,7 +116,7 @@ frappe.ui.form.on("GM Project", {
 		return new Promise((resolve) => {
 			frappe.prompt("Project Name", (data) => {
 				frappe
-					.xcall("erpnext.projects.doctype.project.project.create_duplicate_project", {
+					.xcall("pibigmao.gmao_erpnext.doctype.gm_project.gm_project.create_duplicate_project", {
 						prev_doc: frm.doc,
 						project_name: data.value,
 					})
@@ -193,7 +132,7 @@ frappe.ui.form.on("GM Project", {
 	set_status: function (frm, status) {
 		frappe.confirm(__("Set Project and all Tasks to status {0}?", [__(status).bold()]), () => {
 			frappe
-				.xcall("erpnext.projects.doctype.project.project.set_project_status", {
+				.xcall("pibigmao.gmao_erpnext.doctype.gm_project.gm_project.set_project_status", {
 					project: frm.doc.name,
 					status: status,
 				})

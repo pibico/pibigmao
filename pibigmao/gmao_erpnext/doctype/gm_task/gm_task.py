@@ -8,11 +8,10 @@ import frappe
 from frappe import _, throw
 from frappe.desk.form.assign_to import clear, close_all_assignments
 from frappe.model.mapper import get_mapped_doc
-from frappe.utils import add_days, cstr, date_diff, flt, get_link_to_form, getdate, today
+from frappe.desk.reportview import get_match_cond
+from frappe.utils import date_diff, flt, get_link_to_form, getdate, today
 from frappe.utils.data import format_date
 from frappe.utils.nestedset import NestedSet
-
-from erpnext import require_permission
 
 
 class CircularReferenceError(frappe.ValidationError):
@@ -32,8 +31,6 @@ class GMTask(NestedSet):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
-		from erpnext.projects.doctype.task_depends_on.task_depends_on import TaskDependsOn
-
 		act_end_date: DF.Date | None
 		act_start_date: DF.Date | None
 		actual_time: DF.Float
@@ -42,8 +39,6 @@ class GMTask(NestedSet):
 		company: DF.Link | None
 		completed_by: DF.Link | None
 		completed_on: DF.Date | None
-		department: DF.Link | None
-		depends_on: DF.Table[TaskDependsOn]
 		depends_on_tasks: DF.Code | None
 		description: DF.TextEditor | None
 		duration: DF.Int
@@ -53,7 +48,6 @@ class GMTask(NestedSet):
 		is_group: DF.Check
 		is_milestone: DF.Check
 		is_template: DF.Check
-		issue: DF.Link | None
 		lft: DF.Int
 		old_parent: DF.Data | None
 		parent_task: DF.Link | None
@@ -71,16 +65,9 @@ class GMTask(NestedSet):
 		template_task: DF.Data | None
 		total_billing_amount: DF.Currency
 		total_costing_amount: DF.Currency
-		type: DF.Link | None
 	# end: auto-generated types
 
 	nsm_parent_field = "parent_task"
-
-	def get_customer_details(self):
-		cust = frappe.db.sql("select customer_name from `tabCustomer` where name=%s", self.customer)
-		if cust:
-			ret = {"customer_name": cust and cust[0][0] or ""}
-			return ret
 
 	def validate(self):
 		self.validate_parent_project()
@@ -89,25 +76,18 @@ class GMTask(NestedSet):
 		self.validate_progress()
 		self.validate_status()
 		self.clear_completion_on_reopen()
-		self.update_depends_on()
-		self.validate_dependencies_for_template_task()
 		self.validate_completed_on()
-		self.set_default_weight()
 		self.validate_parent_is_group()
 		self.validate_parent_not_completed()
 		self.validate_web_form_project_permission()
 		self.validate_project_access()
+		self.validate_parent_template_task()
 
 	def validate_dates(self):
 		self.validate_from_to_dates("exp_start_date", "exp_end_date")
 		self.validate_from_to_dates("act_start_date", "act_end_date")
 		self.validate_parent_expected_end_date()
 		self.validate_parent_project_dates()
-
-	def set_default_weight(self):
-		type_changed_alone = self.has_value_changed("type") and not self.has_value_changed("task_weight")
-		if self.type and (self.task_weight is None or type_changed_alone):
-			self.task_weight = frappe.get_cached_value("Task Type", self.type, "weight")
 
 	def validate_parent_expected_end_date(self):
 		if not self.parent_task or not self.exp_end_date:
@@ -131,7 +111,7 @@ class GMTask(NestedSet):
 			return
 
 		project_start_date, project_end_date = frappe.db.get_value(
-			"Project", self.project, ["expected_start_date", "expected_end_date"]
+			"GM Project", self.project, ["expected_start_date", "expected_end_date"]
 		)
 
 		for fieldname in ("exp_start_date", "exp_end_date"):
@@ -145,7 +125,7 @@ class GMTask(NestedSet):
 					_("{0}'s {1} cannot be after {2}'s Expected End Date.").format(
 						get_link_to_form("GM Task", self.name),
 						_(self.meta.get_label(fieldname)),
-						get_link_to_form("Project", self.project),
+						get_link_to_form("GM Project", self.project),
 					),
 					fieldname,
 					"project",
@@ -156,7 +136,7 @@ class GMTask(NestedSet):
 					_("{0}'s {1} cannot be before {2}'s Expected Start Date.").format(
 						get_link_to_form("GM Task", self.name),
 						_(self.meta.get_label(fieldname)),
-						get_link_to_form("Project", self.project),
+						get_link_to_form("GM Project", self.project),
 					),
 					fieldname,
 					"project",
@@ -183,14 +163,6 @@ class GMTask(NestedSet):
 		if self.status == "Overdue" and not (self.exp_end_date and getdate(self.exp_end_date) < getdate()):
 			self.status = "Working" if self.actual_time else "Open"
 		if self.status != self.get_db_value("status") and self.status == "Completed":
-			for d in self.depends_on:
-				if frappe.db.get_value("GM Task", d.task, "status") not in ("Completed", "Cancelled"):
-					frappe.throw(
-						_(
-							"Cannot complete task {0} as its dependant task {1} are not completed / cancelled."
-						).format(frappe.bold(self.name), frappe.bold(d.task))
-					)
-
 			close_all_assignments(self.doctype, self.name)
 
 	def validate_progress(self):
@@ -210,29 +182,14 @@ class GMTask(NestedSet):
 		if not self.has_value_changed("progress"):
 			self.progress = 0
 
-	def validate_dependencies_for_template_task(self):
-		if self.is_template:
-			self.validate_parent_template_task()
-			self.validate_depends_on_tasks()
-
 	def validate_parent_template_task(self):
-		if self.parent_task:
+		if self.is_template and self.parent_task:
 			if not frappe.db.get_value("GM Task", self.parent_task, "is_template"):
 				frappe.throw(
 					_("Parent Task {0} is not a Template Task").format(
 						get_link_to_form("GM Task", self.parent_task)
 					)
 				)
-
-	def validate_depends_on_tasks(self):
-		if self.depends_on:
-			for task in self.depends_on:
-				if not frappe.db.get_value("GM Task", task.task, "is_template"):
-					frappe.throw(
-						_("Dependent Task {0} is not a Template Task").format(
-							get_link_to_form("GM Task", task.task)
-						)
-					)
 
 	def validate_completed_on(self):
 		if self.completed_on and getdate(self.completed_on) > getdate():
@@ -280,14 +237,14 @@ class GMTask(NestedSet):
 			return
 
 		if frappe.flags.in_web_form:
-			self.check_project_access(*projects, allow_project_users=True)
+			self.check_project_access(*projects)
 		elif not self.flags.ignore_permissions:
 			self.check_project_access(*projects)
 
-	def check_project_access(self, *projects, allow_project_users=False):
+	def check_project_access(self, *projects):
 		for project in {project for project in projects if project}:
-			if not (allow_project_users and self.has_webform_permission(project)):
-				require_permission("Project", project, "select")
+			if not frappe.has_permission("GM Project", "select", doc=project):
+				frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 	def validate_children_project(self):
 		if self.is_new() or not self.has_value_changed("project"):
@@ -318,25 +275,14 @@ class GMTask(NestedSet):
 				)
 			)
 
-	def update_depends_on(self):
-		depends_on_tasks = ""
-		for d in self.depends_on:
-			if d.task and d.task not in depends_on_tasks:
-				depends_on_tasks += d.task + ","
-		self.depends_on_tasks = depends_on_tasks
-
 	def update_nsm_model(self):
 		frappe.utils.nestedset.update_nsm(self)
 
 	def on_update(self):
 		self.update_nsm_model()
-		self.check_recursion()
-		self.remove_from_previous_parent_depends_on()
-		self.reschedule_dependent_tasks()
 		self.update_project()
 		self.update_previous_project()
 		self.unassign_todo()
-		self.populate_depends_on()
 
 	def unassign_todo(self):
 		if self.status == "Completed":
@@ -348,7 +294,7 @@ class GMTask(NestedSet):
 		tl = frappe.db.sql(
 			"""select min(from_time) as start_date, max(to_time) as end_date,
 			sum(billing_amount) as total_billing_amount, sum(costing_amount) as total_costing_amount,
-			sum(hours) as time from `tabTimesheet Detail` where task = %s and docstatus=1""",
+			sum(hours) as time from `tabGM Timesheet Detail` where task = %s and docstatus=1""",
 			self.name,
 			as_dict=1,
 		)[0]
@@ -362,72 +308,12 @@ class GMTask(NestedSet):
 
 	def update_project(self):
 		if self.project and not self.flags.from_project:
-			frappe.get_cached_doc("Project", self.project).update_project()
+			frappe.get_cached_doc("GM Project", self.project).update_project()
 
 	def update_previous_project(self):
 		previous_project = (self.get_doc_before_save() or frappe._dict()).get("project")
 		if previous_project and previous_project != self.project:
-			frappe.get_cached_doc("Project", previous_project).update_project()
-
-	def check_recursion(self):
-		if self.flags.ignore_recursion_check:
-			return
-		check_list = [["task", "parent"], ["parent", "task"]]
-		for d in check_list:
-			task_list, count = [self.name], 0
-			while len(task_list) > count:
-				tasks = frappe.db.sql(
-					" select {} from `tabTask Depends On` where {} = {} ".format(d[0], d[1], "%s"),
-					cstr(task_list[count]),
-				)
-				count = count + 1
-				for b in tasks:
-					if b[0] == self.name:
-						frappe.throw(_("Circular Reference Error"), CircularReferenceError)
-					if b[0]:
-						task_list.append(b[0])
-
-				if count == 15:
-					break
-
-	def reschedule_dependent_tasks(self):
-		end_date = self.exp_end_date or self.act_end_date
-		if not end_date or self.flags.ignore_reschedule:
-			return
-
-		dependent_parents = frappe.get_all(
-			"Task Depends On",
-			filters={"task": self.name, "parent": ["!=", self.parent_task or ""]},
-			pluck="parent",
-		)
-		if not dependent_parents:
-			return
-
-		for task_name in frappe.get_all(
-			"GM Task",
-			filters={"project": self.project, "name": ["in", dependent_parents]},
-			pluck="name",
-		):
-			task = frappe.get_doc("GM Task", task_name)
-			if (
-				task.exp_start_date
-				and task.exp_end_date
-				and task.exp_start_date < getdate(end_date)
-				and task.status in ("Open", "Working", "Overdue")
-			):
-				task_duration = date_diff(task.exp_end_date, task.exp_start_date)
-				task.exp_start_date = add_days(end_date, 1)
-				task.exp_end_date = add_days(task.exp_start_date, task_duration)
-				task.flags.ignore_recursion_check = True
-				task.flags.rescheduled = True
-				task.save(ignore_permissions=self.flags.ignore_permissions)
-
-	def has_webform_permission(self, project=None):
-		project_user = frappe.db.get_value(
-			"Project User", {"parent": project or self.project, "user": frappe.session.user}, "user"
-		)
-		if project_user:
-			return True
+			frappe.get_cached_doc("GM Project", previous_project).update_project()
 
 	def validate_web_form_project_permission(self):
 		project_unchanged = not self.is_new() and self.project == self.get_db_value("project")
@@ -436,8 +322,7 @@ class GMTask(NestedSet):
 			not frappe.flags.in_web_form
 			or not self.project
 			or project_unchanged
-			or frappe.has_permission("Project", "write", doc=self.project)
-			or self.has_webform_permission()
+			or frappe.has_permission("GM Project", "write", doc=self.project)
 		):
 			return
 
@@ -446,37 +331,12 @@ class GMTask(NestedSet):
 			frappe.PermissionError,
 		)
 
-	def populate_depends_on(self):
-		if self.parent_task:
-			parent = frappe.get_doc("GM Task", self.parent_task)
-			if self.name not in [row.task for row in parent.depends_on]:
-				parent.append(
-					"depends_on", {"doctype": "Task Depends On", "task": self.name, "subject": self.subject}
-				)
-				parent.save()
-
-	def remove_from_previous_parent_depends_on(self):
-		previous_parent = (self.get_doc_before_save() or frappe._dict()).get("parent_task")
-		if previous_parent != self.parent_task:
-			self.remove_from_parent_depends_on(previous_parent)
-
-	def remove_from_parent_depends_on(self, parent_task: str | None):
-		if not parent_task:
-			return
-
-		parent = frappe.get_doc("GM Task", parent_task)
-		rows = [row for row in parent.depends_on if row.task != self.name]
-		if len(rows) != len(parent.depends_on):
-			parent.set("depends_on", rows)
-			parent.save(ignore_permissions=True)
-
 	def on_trash(self):
 		if frappe.db.exists("GM Task", {"parent_task": self.name}):
 			throw(_("Child Task exists for this Task. You can not delete this Task."))
 
 		# after_delete recalculates the project, and web forms delete with ignore_permissions
-		self.check_project_access(self.project, allow_project_users=True)
-		self.remove_from_parent_depends_on(self.parent_task)
+		self.check_project_access(self.project)
 		self.update_nsm_model()
 
 	def after_delete(self):
@@ -502,15 +362,13 @@ def check_if_child_exists(name):
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def get_project(doctype, txt, searchfield, start, page_len, filters):
-	from erpnext.controllers.queries import get_match_cond
-
 	meta = frappe.get_meta(doctype)
 	searchfields = meta.get_search_fields()
 	search_columns = ", " + ", ".join(searchfields) if searchfields else ""
 	search_cond = " or " + " or ".join(field + " like %(txt)s" for field in searchfields)
 
 	return frappe.db.sql(
-		f""" select name {search_columns} from `tabProject`
+		f""" select name {search_columns} from `tabGM Project`
 		where %(key)s like %(txt)s
 			%(mcond)s
 			{search_cond}
@@ -565,7 +423,7 @@ def make_timesheet(source_name, target_doc=None, ignore_permissions=False):
 	doclist = get_mapped_doc(
 		"GM Task",
 		source_name,
-		{"GM Task": {"doctype": "Timesheet"}},
+		{"GM Task": {"doctype": "GM Timesheet"}},
 		target_doc,
 		postprocess=set_missing_values,
 		ignore_permissions=ignore_permissions,

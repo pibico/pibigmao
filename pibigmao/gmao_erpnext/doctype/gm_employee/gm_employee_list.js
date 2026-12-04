@@ -1,5 +1,5 @@
 frappe.listview_settings["GM Employee"] = {
-	add_fields: ["status", "branch", "department", "designation", "image"],
+	add_fields: ["status", "image"],
 	filters: [["status", "=", "Active"]],
 	get_indicator: function (doc) {
 		return [

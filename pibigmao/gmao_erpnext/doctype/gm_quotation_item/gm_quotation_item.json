@@ -486,6 +486,7 @@
    "label": "Warehouse and Reference"
   },
   {
+   "default": "GM Customer",
    "fieldname": "prevdoc_doctype",
    "fieldtype": "Link",
    "hidden": 1,

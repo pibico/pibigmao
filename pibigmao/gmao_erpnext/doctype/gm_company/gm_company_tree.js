@@ -1,7 +1,7 @@
 frappe.treeview_settings["GM Company"] = {
 	ignore_fields: ["parent_company"],
-	get_tree_nodes: "erpnext.setup.doctype.company.company.get_children",
-	add_tree_node: "erpnext.setup.doctype.company.company.add_node",
+	get_tree_nodes: "pibigmao.gmao_erpnext.doctype.gm_company.gm_company.get_children",
+	add_tree_node: "pibigmao.gmao_erpnext.doctype.gm_company.gm_company.add_node",
 	filters: [
 		{
 			fieldname: "company",
@@ -15,7 +15,7 @@ frappe.treeview_settings["GM Company"] = {
 			},
 		},
 	],
-	breadcrumb: "Setup",
+	breadcrumb: "GMAO ERPNext",
 	root_label: "All Companies",
 	get_tree_root: false,
 	menu_items: [

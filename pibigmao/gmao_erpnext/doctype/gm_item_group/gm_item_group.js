@@ -3,7 +3,7 @@
 
 frappe.ui.form.on("GM Item Group", {
 	onload: function (frm) {
-		frm.list_route = "Tree/Item Group";
+		frm.list_route = "Tree/GM Item Group";
 
 		//get query select item group
 		frm.fields_dict["parent_item_group"].get_query = function (doc, cdt, cdn) {
@@ -14,85 +14,6 @@ frappe.ui.form.on("GM Item Group", {
 				],
 			};
 		};
-		frm.fields_dict["item_group_defaults"].grid.get_field("default_discount_account").get_query =
-			function (doc, cdt, cdn) {
-				const row = locals[cdt][cdn];
-				return {
-					filters: {
-						report_type: "Profit and Loss",
-						company: row.company,
-						is_group: 0,
-					},
-				};
-			};
-		frm.fields_dict["item_group_defaults"].grid.get_field("expense_account").get_query = function (
-			doc,
-			cdt,
-			cdn
-		) {
-			const row = locals[cdt][cdn];
-			return {
-				query: "erpnext.controllers.queries.get_expense_account",
-				filters: { company: row.company },
-			};
-		};
-		frm.fields_dict["item_group_defaults"].grid.get_field("income_account").get_query = function (
-			doc,
-			cdt,
-			cdn
-		) {
-			const row = locals[cdt][cdn];
-			return {
-				query: "erpnext.controllers.queries.get_income_account",
-				filters: { company: row.company },
-			};
-		};
-
-		frm.fields_dict["item_group_defaults"].grid.get_field("buying_cost_center").get_query = function (
-			doc,
-			cdt,
-			cdn
-		) {
-			const row = locals[cdt][cdn];
-			return {
-				filters: {
-					is_group: 0,
-					company: row.company,
-				},
-			};
-		};
-
-		frm.fields_dict["item_group_defaults"].grid.get_field("selling_cost_center").get_query = function (
-			doc,
-			cdt,
-			cdn
-		) {
-			const row = locals[cdt][cdn];
-			return {
-				filters: {
-					is_group: 0,
-					company: row.company,
-				},
-			};
-		};
-
-		frm.set_query("default_warehouse", "item_group_defaults", (doc, cdt, cdn) => {
-			const row = locals[cdt][cdn];
-			return {
-				filters: { company: row.company, is_group: 0 },
-			};
-		});
-
-		frm.set_query("default_provisional_account", "item_group_defaults", (doc, cdt, cdn) => {
-			const row = locals[cdt][cdn];
-			return {
-				filters: {
-					company: row.company,
-					root_type: ["in", ["Liability", "Asset"]],
-					is_group: 0,
-				},
-			};
-		});
 	},
 
 	refresh: function (frm) {
@@ -103,7 +24,7 @@ frappe.ui.form.on("GM Item Group", {
 
 		if (!frm.is_new()) {
 			frm.add_custom_button(__("Items"), function () {
-				frappe.set_route("List", "Item", { item_group: frm.doc.name });
+				frappe.set_route("List", "GM Item", { item_group: frm.doc.name });
 			});
 		}
 	},

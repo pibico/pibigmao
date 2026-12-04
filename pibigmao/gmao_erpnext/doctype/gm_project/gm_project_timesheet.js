@@ -6,10 +6,10 @@ QUnit.test("test project", function (assert) {
 	// To create a timesheet with different tasks and costs
 	let timesheet = (title, start_time, end_time, bill_rate, cost_rate) => {
 		return frappe.run_serially([
-			() => frappe.db.get_value("Task", { subject: title }, "name"),
+			() => frappe.db.get_value("GM Task", { subject: title }, "name"),
 			(task) => {
 				// Creating timesheet for a project
-				return frappe.tests.make("Timesheet", [
+				return frappe.tests.make("GM Timesheet", [
 					{
 						time_logs: [
 							[

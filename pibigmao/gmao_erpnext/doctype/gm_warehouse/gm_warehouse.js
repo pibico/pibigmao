@@ -6,7 +6,6 @@ frappe.ui.form.on("GM Warehouse", {
 		frm.set_query("default_in_transit_warehouse", function (doc) {
 			return {
 				filters: {
-					warehouse_type: "Transit",
 					is_group: 0,
 					company: doc.company,
 				},
@@ -21,22 +20,6 @@ frappe.ui.form.on("GM Warehouse", {
 				},
 			};
 		});
-
-		frm.set_query("account", function (doc) {
-			return {
-				filters: {
-					is_group: 0,
-					account_type: "Stock",
-					company: doc.company,
-				},
-			};
-		});
-	},
-
-	company: function (frm) {
-		if (frm.doc.account) {
-			frm.set_value("account", "");
-		}
 	},
 
 	refresh: function (frm) {
@@ -62,31 +45,8 @@ frappe.ui.form.on("GM Warehouse", {
 					}
 				);
 			}
-
-			if ("Stock Balance" in frappe.boot.user.all_reports) {
-				frm.add_custom_button(__("Stock Balance"), function () {
-					frappe.set_route("query-report", "Stock Balance", {
-						warehouse: frm.doc.name,
-						company: frm.doc.company,
-					});
-				});
-			}
 		} else {
 			frappe.contacts.clear_address_and_contact(frm);
-		}
-
-		if (
-			!frm.doc.is_group &&
-			frm.doc.__onload?.account &&
-			"General Ledger" in frappe.boot.user.all_reports
-		) {
-			frm.add_custom_button(__("General Ledger", null, "GM Warehouse"), function () {
-				frappe.route_options = {
-					account: frm.doc.__onload.account,
-					company: frm.doc.company,
-				};
-				frappe.set_route("query-report", "General Ledger");
-			});
 		}
 
 		frm.toggle_enable(["is_group", "company"], false);
@@ -95,7 +55,7 @@ frappe.ui.form.on("GM Warehouse", {
 
 function convert_to_group_or_ledger(frm) {
 	frappe.call({
-		method: "erpnext.stock.doctype.warehouse.warehouse.convert_to_group_or_ledger",
+		method: "pibigmao.gmao_erpnext.doctype.gm_warehouse.gm_warehouse.convert_to_group_or_ledger",
 		args: {
 			docname: frm.doc.name,
 			is_group: frm.doc.is_group,

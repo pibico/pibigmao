@@ -5,11 +5,4 @@ frappe.ui.form.on("GM Project Activity Type", {
 			frappe.defaults.get_global_default("currency")
 		);
 	},
-
-	refresh: function (frm) {
-		frm.add_custom_button(__("Activity Cost per Employee"), function () {
-			frappe.route_options = { activity_type: frm.doc.name };
-			frappe.set_route("List", "Activity Cost");
-		});
-	},
 });

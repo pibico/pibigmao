@@ -1,47 +1,28 @@
 // Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors
 // License: GNU General Public License v3. See license.txt
 
-frappe.provide("erpnext.setup");
-erpnext.setup.EmployeeController = class EmployeeController extends frappe.ui.form.Controller {
-	setup() {
-		this.frm.fields_dict.user_id.get_query = function (doc, cdt, cdn) {
+frappe.ui.form.on("GM Employee", {
+	setup: function (frm) {
+		frm.set_query("user_id", function () {
 			return {
 				query: "frappe.core.doctype.user.user.user_query",
 				filters: { ignore_user_type: 1 },
 			};
-		};
-		this.frm.fields_dict.reports_to.get_query = function (doc, cdt, cdn) {
+		});
+		frm.set_query("reports_to", function (doc) {
 			return {
-				query: "erpnext.controllers.queries.employee_query",
 				filters: [
 					["status", "=", "Active"],
 					["name", "!=", doc.name],
 				],
 			};
-		};
-	}
-
-	refresh() {
-		erpnext.toggle_naming_series();
-	}
-};
-
-frappe.ui.form.on("GM Employee", {
-	setup: function (frm) {
-		frm.make_methods = {
-			"Bank Account": () => erpnext.utils.make_bank_account(frm.doc.doctype, frm.doc.name),
-		};
-	},
-
-	onload: function (frm) {
-		frm.set_query("department", function () {
-			return {
-				filters: {
-					company: frm.doc.company,
-				},
-			};
 		});
 	},
+
+	refresh: function (frm) {
+		frm.toggle_display("naming_series", frm.doc.__islocal ? true : false);
+	},
+
 	prefered_contact_email: function (frm) {
 		frm.events.update_contact(frm);
 	},
@@ -63,22 +44,12 @@ frappe.ui.form.on("GM Employee", {
 		frm.set_value("prefered_email", frm.fields_dict[prefered_email_fieldname].value);
 	},
 
-	status: function (frm) {
-		return frm.call({
-			method: "deactivate_sales_person",
-			args: {
-				employee: frm.doc.employee,
-				status: frm.doc.status,
-			},
-		});
-	},
-
 	create_user: function (frm) {
 		if (!frm.doc.prefered_email) {
 			frappe.throw(__("Please enter Preferred Contact Email"));
 		}
 		frappe.call({
-			method: "erpnext.setup.doctype.employee.employee.create_user",
+			method: "pibigmao.gmao_erpnext.doctype.gm_employee.gm_employee.create_user",
 			args: {
 				employee: frm.doc.name,
 				email: frm.doc.prefered_email,
@@ -90,10 +61,6 @@ frappe.ui.form.on("GM Employee", {
 			},
 		});
 	},
-});
-
-cur_frm.cscript = new erpnext.setup.EmployeeController({
-	frm: cur_frm,
 });
 
 frappe.tour["GM Employee"] = [

@@ -1,5 +1,5 @@
 frappe.listview_settings["GM Company"] = {
 	onload() {
-		frappe.breadcrumbs.add("Accounts");
+		frappe.breadcrumbs.add("GMAO ERPNext");
 	},
 };

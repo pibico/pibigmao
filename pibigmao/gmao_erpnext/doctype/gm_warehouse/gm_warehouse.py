@@ -8,8 +8,6 @@ from frappe.utils import cint
 from frappe.utils.nestedset import NestedSet
 from pypika.terms import ExistsCriterion
 
-from erpnext.stock import get_warehouse_account, get_warehouse_account_map
-
 
 class GMWarehouse(NestedSet):
 	# begin: auto-generated types
@@ -20,7 +18,6 @@ class GMWarehouse(NestedSet):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
-		account: DF.Link | None
 		address_line_1: DF.Data | None
 		address_line_2: DF.Data | None
 		city: DF.Data | None
@@ -38,14 +35,13 @@ class GMWarehouse(NestedSet):
 		rgt: DF.Int
 		state: DF.Data | None
 		warehouse_name: DF.Data
-		warehouse_type: DF.Link | None
 	# end: auto-generated types
 
 	nsm_parent_field = "parent_warehouse"
 
 	def autoname(self):
 		if self.company:
-			suffix = " - " + frappe.get_cached_value("Company", self.company, "abbr")
+			suffix = " - " + frappe.get_cached_value("GM Company", self.company, "abbr")
 			if not self.warehouse_name.endswith(suffix):
 				self.name = self.warehouse_name + suffix
 				return
@@ -53,23 +49,13 @@ class GMWarehouse(NestedSet):
 		self.name = self.warehouse_name
 
 	def onload(self):
-		"""load account name for General Ledger Report"""
-		if self.company and cint(frappe.db.get_value("Company", self.company, "enable_perpetual_inventory")):
-			account = self.account or get_warehouse_account(self, raise_error=False)
-
-			if account:
-				self.set_onload("account", account)
 		load_address_and_contact(self)
 
 	def validate(self):
-		self.validate_warehouse_account()
-		self.validate_inventory_account()
 		self.validate_group_conversion()
 		self.validate_company_change()
 		self.validate_parent_warehouse()
-		self.validate_disable_with_stock()
 		self.validate_default_in_transit_warehouse()
-		self.warn_about_multiple_warehouse_account()
 
 	def validate_default_in_transit_warehouse(self):
 		if not self.default_in_transit_warehouse:
@@ -78,27 +64,14 @@ class GMWarehouse(NestedSet):
 		transit = frappe.db.get_value(
 			"GM Warehouse",
 			self.default_in_transit_warehouse,
-			["warehouse_type", "is_group", "company"],
+			["is_group", "company"],
 			as_dict=True,
 		)
-		if transit.warehouse_type != "Transit" or transit.is_group or transit.company != self.company:
+		if transit.is_group or transit.company != self.company:
 			throw(
 				_(
 					"Default In-Transit Warehouse {0} must be a Transit ledger warehouse of Company {1}"
 				).format(frappe.bold(self.default_in_transit_warehouse), frappe.bold(self.company))
-			)
-
-	def validate_disable_with_stock(self):
-		if not self.disabled or self.is_new() or not self.has_value_changed("disabled"):
-			return
-
-		if item_code := frappe.db.get_value(
-			"Bin", {"warehouse": self.name, "actual_qty": ("!=", 0)}, "item_code"
-		):
-			throw(
-				_("Warehouse {0} cannot be disabled as stock exists for Item {1}").format(
-					frappe.bold(self.name), frappe.bold(item_code)
-				)
 			)
 
 	def validate_parent_warehouse(self):
@@ -119,13 +92,6 @@ class GMWarehouse(NestedSet):
 		if self.is_new() or not self.has_value_changed("company"):
 			return
 
-		if self.check_if_sle_exists() or frappe.db.exists("Bin", {"warehouse": self.name}):
-			throw(
-				_("Company cannot be changed for Warehouse {0} as it has stock transactions").format(
-					frappe.bold(self.name)
-				)
-			)
-
 		if self.check_if_child_exists():
 			throw(
 				_("Company cannot be changed for Warehouse {0} as it has child warehouses").format(
@@ -137,63 +103,8 @@ class GMWarehouse(NestedSet):
 		if self.is_new() or not self.has_value_changed("is_group"):
 			return
 
-		if self.is_group and self.check_if_sle_exists():
-			throw(_("Warehouses with existing transaction can not be converted to group."))
-
-		if self.is_group and (bin_with_qty := self.get_bin_with_quantity()):
-			throw(
-				_("Warehouse {0} can not be converted to group as quantity exists for Item {1}").format(
-					self.name, bin_with_qty.item_code
-				)
-			)
-
-		if self.is_group and frappe.db.exists("Item Default", {"default_warehouse": self.name}):
-			throw(
-				_("Warehouse {0} can not be converted to group as it is an Item's default warehouse").format(
-					self.name
-				)
-			)
-
 		if not self.is_group and self.check_if_child_exists():
 			throw(_("Warehouses with child nodes cannot be converted to ledger"))
-
-	def validate_warehouse_account(self):
-		if not self.account:
-			return
-
-		account = frappe.get_cached_value(
-			"Account", self.account, ["company", "account_type", "is_group"], as_dict=True
-		)
-		if self.company and account.company and account.company != self.company:
-			frappe.throw(
-				_("Account {0} does not belong to Company {1}").format(
-					frappe.bold(self.account), frappe.bold(self.company)
-				)
-			)
-
-		if account.is_group or account.account_type != "Stock":
-			frappe.throw(
-				_("Account {0} must be a non-group account of type Stock").format(frappe.bold(self.account))
-			)
-
-	def validate_inventory_account(self):
-		if (
-			not self.is_new()
-			or not self.company
-			or self.flags.ignore_inventory_account_validation
-			or not frappe.get_cached_value("Company", self.company, "enable_perpetual_inventory")
-		):
-			return
-
-		warehouse = frappe._dict(self.as_dict())
-		if not self.account and self.parent_warehouse:
-			parent_bounds = frappe.db.get_value(
-				"GM Warehouse", self.parent_warehouse, ["lft", "rgt"], as_dict=True
-			)
-			if parent_bounds:
-				warehouse.update(parent_bounds)
-
-		get_warehouse_account(warehouse)
 
 	def on_update(self):
 		super().on_update()
@@ -202,59 +113,10 @@ class GMWarehouse(NestedSet):
 		frappe.utils.nestedset.update_nsm(self)
 
 	def on_trash(self):
-		if bin_with_qty := self.get_bin_with_quantity():
-			throw(
-				_("Warehouse {0} can not be deleted as quantity exists for Item {1}").format(
-					self.name, bin_with_qty.item_code
-				)
-			)
-
-		if self.check_if_sle_exists():
-			throw(_("Warehouse can not be deleted as stock ledger entry exists for this warehouse."))
-
 		if self.check_if_child_exists():
 			throw(_("Child warehouse exists for this warehouse. You can not delete this warehouse."))
 
-		frappe.db.delete("Bin", filters={"warehouse": self.name})
 		self.update_nsm_model()
-		self.unlink_from_items()
-
-	def get_bin_with_quantity(self):
-		qty_fields = (
-			"actual_qty",
-			"reserved_qty",
-			"ordered_qty",
-			"indented_qty",
-			"projected_qty",
-			"planned_qty",
-		)
-		for d in frappe.get_all("Bin", fields=["item_code", *qty_fields], filters={"warehouse": self.name}):
-			if any(d.get(field) for field in qty_fields):
-				return d
-
-	def warn_about_multiple_warehouse_account(self):
-		"If Warehouse value is split across multiple accounts, warn."
-
-		if not frappe.db.count("Stock Ledger Entry", {"warehouse": self.name}):
-			return
-
-		doc_before_save = self.get_doc_before_save()
-		old_wh_account = doc_before_save.account if doc_before_save else None
-
-		if self.is_new() or (self.account and old_wh_account == self.account):
-			return
-
-		frappe.msgprint(
-			title=_("Warning: Account changed for warehouse"),
-			indicator="orange",
-			msg=_(
-				"Stock entries exist with the old account. Changing the account may lead to a mismatch between the warehouse closing balance and the account closing balance. The overall closing balance will still match, but not for the specific account."
-			),
-			alert=True,
-		)
-
-	def check_if_sle_exists(self):
-		return frappe.db.exists("Stock Ledger Entry", {"warehouse": self.name})
 
 	def check_if_child_exists(self):
 		return frappe.db.exists("GM Warehouse", {"parent_warehouse": self.name})
@@ -268,23 +130,15 @@ class GMWarehouse(NestedSet):
 	def convert_to_ledger(self):
 		if self.check_if_child_exists():
 			frappe.throw(_("Warehouses with child nodes cannot be converted to ledger"))
-		elif self.check_if_sle_exists():
-			throw(_("Warehouses with existing transaction can not be converted to ledger."))
 		else:
 			self.is_group = 0
 			self.save()
 			return 1
 
 	def convert_to_group(self):
-		if self.check_if_sle_exists():
-			throw(_("Warehouses with existing transaction can not be converted to group."))
-		else:
-			self.is_group = 1
-			self.save()
-			return 1
-
-	def unlink_from_items(self):
-		frappe.db.set_value("Item Default", {"default_warehouse": self.name}, "default_warehouse", None)
+		self.is_group = 1
+		self.save()
+		return 1
 
 
 @frappe.whitelist()
@@ -331,20 +185,6 @@ def get_child_warehouses(warehouse):
 
 	children = get_descendants_of("GM Warehouse", warehouse, ignore_permissions=True, order_by="lft")
 	return [*children, warehouse]  # append self for backward compatibility
-
-
-def get_warehouses_based_on_account(account, company=None):
-	warehouse_account_map = get_warehouse_account_map(company)
-	warehouses = [
-		warehouse
-		for warehouse, details in warehouse_account_map.items()
-		if not details.is_group and details.account == account
-	]
-
-	if not warehouses:
-		frappe.throw(_("Warehouse not found against the account {0}").format(account))
-
-	return warehouses
 
 
 # Will be use for frappe.qb

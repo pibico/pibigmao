@@ -6,22 +6,10 @@ frappe.listview_settings["GM Quotation"] = {
 			listview.page.fields_dict.quotation_to.get_query = function () {
 				return {
 					filters: {
-						name: ["in", ["Customer", "Lead"]],
+						name: ["in", ["GM Customer"]],
 					},
 				};
 			};
-		}
-
-		if (frappe.model.can_create("Sales Order")) {
-			listview.page.add_action_item(__("Sales Order"), () => {
-				erpnext.bulk_transaction_processing.create(listview, "GM Quotation", "Sales Order");
-			});
-		}
-
-		if (frappe.model.can_create("Sales Invoice")) {
-			listview.page.add_action_item(__("Sales Invoice"), () => {
-				erpnext.bulk_transaction_processing.create(listview, "GM Quotation", "Sales Invoice");
-			});
 		}
 	},
 

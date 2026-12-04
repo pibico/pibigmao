@@ -1,15 +1,12 @@
 // Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors
 // License: GNU General Public License v3. See license.txt
 
-frappe.provide("erpnext.projects");
-
 frappe.ui.form.on("GM Task", {
 	setup: function (frm) {
-		frm.add_fetch("type", "weight", "task_weight");
 		frm.make_methods = {
-			Timesheet: () =>
+			"GM Timesheet": () =>
 				frappe.model.open_mapped_doc({
-					method: "erpnext.projects.doctype.task.task.make_timesheet",
+					method: "pibigmao.gmao_erpnext.doctype.gm_task.gm_task.make_timesheet",
 					frm: frm,
 				}),
 		};
@@ -18,17 +15,9 @@ frappe.ui.form.on("GM Task", {
 	onload: function (frm) {
 		frm.set_query("project", function () {
 			return {
-				query: "erpnext.controllers.queries.get_project_name",
-			};
-		});
-
-		frm.set_query("task", "depends_on", function () {
-			let filters = {
-				name: ["!=", frm.doc.name],
-			};
-			if (frm.doc.project) filters["project"] = frm.doc.project;
-			return {
-				filters: filters,
+				filters: {
+					status: ["not in", ["Completed", "Cancelled", "On hold"]],
+				},
 			};
 		});
 
@@ -48,7 +37,7 @@ frappe.ui.form.on("GM Task", {
 		if (frm.is_new()) return;
 
 		frappe.call({
-			method: "erpnext.projects.doctype.task.task.check_if_child_exists",
+			method: "pibigmao.gmao_erpnext.doctype.gm_task.gm_task.check_if_child_exists",
 			args: {
 				name: frm.doc.name,
 			},
@@ -66,6 +55,6 @@ frappe.ui.form.on("GM Task", {
 	},
 
 	validate: function (frm) {
-		frm.doc.project && frappe.model.remove_from_locals("Project", frm.doc.project);
+		frm.doc.project && frappe.model.remove_from_locals("GM Project", frm.doc.project);
 	},
 });

@@ -3,10 +3,6 @@
 
 frappe.ui.form.on("GM Timesheet", {
 	setup: function (frm) {
-		frappe.require("/assets/erpnext/js/projects/timer.js");
-
-		frm.ignore_doctypes_on_cancel_all = ["Sales Invoice"];
-
 		frm.fields_dict.employee.get_query = function () {
 			return {
 				filters: {
@@ -47,52 +43,6 @@ frappe.ui.form.on("GM Timesheet", {
 	},
 
 	refresh: function (frm) {
-		if (frm.doc.docstatus == 1) {
-			if (frm.doc.total_billable_hours > frm.doc.total_billed_hours) {
-				frm.add_custom_button(__("Create Sales Invoice"), function () {
-					frm.trigger("make_invoice");
-				});
-			}
-		}
-
-		if (frm.doc.docstatus < 1) {
-			let button = __("Start Timer");
-			$.each(frm.doc.time_logs || [], function (i, row) {
-				if (row.from_time <= frappe.datetime.system_datetime() && !row.completed) {
-					button = __("Resume Timer");
-				}
-			});
-
-			frm.add_custom_button(__(button), function () {
-				var flag = true;
-				$.each(frm.doc.time_logs || [], function (i, row) {
-					// Fetch the row for which from_time is not present
-					if (flag && row.activity_type && !row.from_time) {
-						erpnext.timesheet.timer(frm, row);
-						row.from_time = frappe.datetime.get_datetime_as_string(
-							frappe.datetime.system_datetime()
-						);
-						frm.refresh_fields("time_logs");
-						frm.save();
-						flag = false;
-					}
-					// Fetch the row for timer where activity is not completed and from_time is before now_time
-					if (flag && row.from_time <= frappe.datetime.system_datetime() && !row.completed) {
-						let timestamp = moment(frappe.datetime.system_datetime()).diff(
-							moment(row.from_time),
-							"seconds"
-						);
-						erpnext.timesheet.timer(frm, row, timestamp);
-						flag = false;
-					}
-				});
-				// If no activities found to start a timer, create new
-				if (flag) {
-					erpnext.timesheet.timer(frm);
-				}
-			}).addClass("btn-primary");
-		}
-
 		let filters = {
 			status: "Open",
 		};
@@ -125,26 +75,6 @@ frappe.ui.form.on("GM Timesheet", {
 	},
 
 	currency: function (frm) {
-		let base_currency = frappe.defaults.get_global_default("currency");
-		if (frm.doc.currency && base_currency != frm.doc.currency) {
-			frappe.call({
-				method: "erpnext.setup.utils.get_exchange_rate",
-				args: {
-					from_currency: frm.doc.currency,
-					to_currency: base_currency,
-				},
-				callback: function (r) {
-					if (r.message) {
-						frm.set_value("exchange_rate", flt(r.message));
-						frm.set_df_property(
-							"exchange_rate",
-							"description",
-							"1 " + frm.doc.currency + " = [?] " + base_currency
-						);
-					}
-				},
-			});
-		}
 		frm.trigger("set_dynamic_field_label");
 	},
 
@@ -203,54 +133,6 @@ frappe.ui.form.on("GM Timesheet", {
 		}
 	},
 
-	make_invoice: function (frm) {
-		let fields = [
-			{
-				fieldtype: "Link",
-				label: __("Item Code"),
-				fieldname: "item_code",
-				options: "Item",
-			},
-		];
-
-		if (!frm.doc.customer) {
-			fields.push({
-				fieldtype: "Link",
-				label: __("Customer"),
-				fieldname: "customer",
-				options: "Customer",
-				default: frm.doc.customer,
-			});
-		}
-
-		let dialog = new frappe.ui.Dialog({
-			title: __("Create Sales Invoice"),
-			fields: fields,
-		});
-
-		dialog.set_primary_action(__("Create Sales Invoice"), (args) => {
-			dialog.hide();
-			return frappe.call({
-				type: "GET",
-				method: "erpnext.projects.doctype.timesheet.timesheet.make_sales_invoice",
-				args: {
-					source_name: frm.doc.name,
-					item_code: args.item_code,
-					customer: frm.doc.customer || args.customer,
-					currency: frm.doc.currency,
-				},
-				freeze: true,
-				callback: function (r) {
-					if (!r.exc) {
-						frappe.model.sync(r.message);
-						frappe.set_route("Form", r.message.doctype, r.message.name);
-					}
-				},
-			});
-		});
-		dialog.show();
-	},
-
 	parent_project: function (frm) {
 		set_project_in_timelog(frm);
 	},
@@ -261,7 +143,7 @@ frappe.ui.form.on("GM Timesheet", {
 			frm.doc.time_logs.forEach((row) => {
 				if (row.activity_type) {
 					frappe.call({
-						method: "erpnext.projects.doctype.timesheet.timesheet.get_activity_cost",
+						method: "pibigmao.gmao_erpnext.doctype.gm_timesheet.gm_timesheet.get_activity_cost",
 						args: {
 							employee: frm.doc.employee,
 							activity_type: row.activity_type,
@@ -283,7 +165,7 @@ frappe.ui.form.on("GM Timesheet", {
 	},
 });
 
-frappe.ui.form.on("Timesheet Detail", {
+frappe.ui.form.on("GM Timesheet Detail", {
 	time_logs_remove: function (frm) {
 		calculate_time_and_amount(frm);
 	},
@@ -291,7 +173,7 @@ frappe.ui.form.on("Timesheet Detail", {
 	task: (frm, cdt, cdn) => {
 		let row = frm.selected_doc;
 		if (row.task) {
-			frappe.db.get_value("Task", row.task, "project", (r) => {
+			frappe.db.get_value("GM Task", row.task, "project", (r) => {
 				frappe.model.set_value(cdt, cdn, "project", r.project);
 			});
 		}
@@ -349,7 +231,7 @@ frappe.ui.form.on("Timesheet Detail", {
 		if (!frappe.get_doc(cdt, cdn).activity_type) return;
 
 		frappe.call({
-			method: "erpnext.projects.doctype.timesheet.timesheet.get_activity_cost",
+			method: "pibigmao.gmao_erpnext.doctype.gm_timesheet.gm_timesheet.get_activity_cost",
 			args: {
 				employee: frm.doc.employee,
 				activity_type: frm.selected_doc.activity_type,
@@ -452,7 +334,7 @@ var calculate_time_and_amount = function (frm) {
 const set_employee_and_company = function (frm) {
 	const options = { user_id: frappe.session.user };
 	const fields = ["name", "company"];
-	frappe.db.get_value("Employee", options, fields).then(({ message }) => {
+	frappe.db.get_value("GM Employee", options, fields).then(({ message }) => {
 		if (message) {
 			// there is an employee with the currently logged in user_id
 			frm.set_value("employee", message.name);

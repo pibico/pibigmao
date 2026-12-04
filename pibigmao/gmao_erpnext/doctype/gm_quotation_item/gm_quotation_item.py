@@ -24,9 +24,7 @@ class GMQuotationItem(Document):
 		base_price_list_rate: DF.Currency
 		base_rate: DF.Currency
 		base_rate_with_margin: DF.Currency
-		blanket_order: DF.Link | None
 		blanket_order_rate: DF.Currency
-		brand: DF.Link | None
 		company_total_stock: DF.Float
 		conversion_factor: DF.Float
 		customer_item_code: DF.Data | None
@@ -43,7 +41,6 @@ class GMQuotationItem(Document):
 		item_group: DF.Link | None
 		item_name: DF.Data
 		item_tax_rate: DF.Code | None
-		item_tax_template: DF.Link | None
 		mapped_additional_discount_amount: DF.Currency
 		margin_rate_or_amount: DF.Float
 		margin_type: DF.Literal["", "Percentage", "Amount"]

@@ -22,25 +22,6 @@ frappe.listview_settings["GM Item"] = {
 			return [__("Variant"), "green", "variant_of,=," + doc.variant_of];
 		}
 	},
-
-	reports: [
-		{
-			name: "Stock Summary",
-			route: "/app/stock-balance",
-		},
-		{
-			name: "Stock Ledger",
-			report_type: "Script Report",
-		},
-		{
-			name: "Stock Balance",
-			report_type: "Script Report",
-		},
-		{
-			name: "Stock Projected Qty",
-			report_type: "Script Report",
-		},
-	],
 };
 
 frappe.help.youtube_id["GM Item"] = "qXaEwld4_Ps";

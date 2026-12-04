@@ -11,7 +11,7 @@ frappe.listview_settings["GM Task"] = {
 	],
 	filters: [["status", "=", "Open"]],
 	onload: function (listview) {
-		var method = "erpnext.projects.doctype.task.task.set_multiple_status";
+		var method = "pibigmao.gmao_erpnext.doctype.gm_task.gm_task.set_multiple_status";
 
 		listview.page.add_menu_item(__("Set as Open"), function () {
 			listview.call_for_selected_items(method, { status: "Open" });
@@ -44,7 +44,7 @@ frappe.listview_settings["GM Task"] = {
 		if (task.project) {
 			html += `<p class="mb-1">${__("Project")}:
 				<a class="text-white inline-block"
-					href="${frappe.utils.get_form_link("Project", task.project)}">
+					href="${frappe.utils.get_form_link("GM Project", task.project)}">
 					${frappe.utils.escape_html(task.project)}
 				</a>
 			</p>`;

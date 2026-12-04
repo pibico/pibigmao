@@ -1,398 +1,177 @@
 // Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors
 // License: GNU General Public License v3. See license.txt
 
-cur_frm.cscript.tax_table = "Sales Taxes and Charges";
-
-erpnext.accounts.taxes.setup_tax_validations("Sales Taxes and Charges Template");
-erpnext.accounts.taxes.setup_tax_filters("Sales Taxes and Charges");
-erpnext.pre_sales.set_as_lost("GM Quotation");
-erpnext.sales_common.setup_selling_controller();
-
 frappe.ui.form.on("GM Quotation", {
 	setup: function (frm) {
-		(frm.custom_make_buttons = {
-			"Sales Order": "Sales Order",
-		}),
-			frm.set_query("quotation_to", function () {
-				return {
-					filters: {
-						name: ["in", ["Customer", "Lead", "Prospect"]],
-					},
-				};
-			});
-
-		frm.set_df_property("packed_items", "cannot_add_rows", true);
-		frm.set_df_property("packed_items", "cannot_delete_rows", true);
-
-		frm.set_query("serial_and_batch_bundle", "packed_items", (doc, cdt, cdn) => {
-			let row = locals[cdt][cdn];
+		frm.set_query("quotation_to", function () {
 			return {
 				filters: {
-					item_code: row.item_code,
-					voucher_type: doc.doctype,
-					voucher_no: ["in", [doc.name, ""]],
-					is_cancelled: 0,
+					name: ["in", ["GM Customer"]],
 				},
 			};
 		});
 
-		frm.set_indicator_formatter("item_code", function (doc) {
-			return !doc.qty && frm.doc.has_unit_price_items ? "yellow" : "";
+		frm.set_query("prevdoc_doctype", "items", function () {
+			return {
+				filters: {
+					name: ["in", ["GM Customer"]],
+				},
+			};
 		});
+
+		frm.set_query("customer_address", (doc) => frm.events.address_query(doc));
+		frm.set_query("shipping_address_name", (doc) => frm.events.address_query(doc));
 	},
 
 	refresh: function (frm) {
 		frm.trigger("set_label");
 		frm.trigger("set_dynamic_field_label");
+		frm.toggle_reqd("party_name", frm.doc.quotation_to);
 
-		if (frm.doc.docstatus === 0) {
-			erpnext.set_unit_price_items_note(frm);
+		frappe.dynamic_link = {
+			doc: frm.doc,
+			fieldname: "party_name",
+			doctype: frm.doc.quotation_to,
+		};
+
+		if (frm.doc.__islocal && !frm.doc.valid_till) {
+			if (frappe.boot.sysdefaults.quotation_valid_till) {
+				frm.set_value(
+					"valid_till",
+					frappe.datetime.add_days(
+						frm.doc.transaction_date,
+						frappe.boot.sysdefaults.quotation_valid_till
+					)
+				);
+			} else {
+				frm.set_value("valid_till", frappe.datetime.add_months(frm.doc.transaction_date, 1));
+			}
 		}
 
-		let sbb_field = frm.get_docfield("packed_items", "serial_and_batch_bundle");
-		if (sbb_field) {
-			sbb_field.get_route_options_for_new_doc = (row) => {
-				return {
-					item_code: row.doc.item_code,
-					warehouse: row.doc.warehouse,
-					voucher_type: frm.doc.doctype,
-				};
-			};
+		if (
+			frm.doc.docstatus == 1 &&
+			!["Lost", "Ordered"].includes(frm.doc.status) &&
+			frm.has_perm("write")
+		) {
+			frm.add_custom_button(__("Set as Lost"), () => {
+				frm.trigger("set_as_lost_dialog");
+			});
 		}
 	},
 
 	quotation_to: function (frm) {
 		frm.trigger("set_label");
-		frm.trigger("toggle_reqd_lead_customer");
+		frm.toggle_reqd("party_name", frm.doc.quotation_to);
 		frm.trigger("set_dynamic_field_label");
 		// frm.set_value("party_name", ""); // removed to set party_name from url for crm integration
 		frm.set_value("customer_name", "");
 	},
 
+	party_name: function (frm) {
+		if (frm.doc.quotation_to == "GM Customer" && frm.doc.party_name) {
+			frappe.db.get_value("GM Customer", frm.doc.party_name, "customer_name").then((r) => {
+				frm.set_value("customer_name", r.message ? r.message.customer_name : "");
+			});
+		}
+	},
+
 	set_label: function (frm) {
 		frm.fields_dict.customer_address.set_label(__(frm.doc.quotation_to + " Address"));
 	},
-});
 
-erpnext.selling.QuotationController = class QuotationController extends erpnext.selling.SellingController {
-	onload(doc, dt, dn) {
-		super.onload(doc, dt, dn);
-
-		// TODO: think of better way to do this
-		// this.frm.trigger("disable_customer_if_creating_from_opportunity");
-	}
-	party_name() {
-		var me = this;
-		erpnext.utils.get_party_details(this.frm, null, null, function () {
-			me.apply_price_list();
-		});
-
-		if (me.frm.doc.quotation_to == "Lead" && me.frm.doc.party_name) {
-			me.frm.trigger("get_lead_details");
+	set_dynamic_field_label: function (frm) {
+		if (frm.doc.quotation_to == "GM Customer") {
+			frm.set_df_property("party_name", "label", "Customer");
+			frm.fields_dict.party_name.get_query = null;
 		}
-	}
-	refresh(doc, dt, dn) {
-		super.refresh(doc, dt, dn);
-		frappe.dynamic_link = {
-			doc: this.frm.doc,
-			fieldname: "party_name",
-			doctype: doc.quotation_to,
-		};
+	},
 
-		var me = this;
-
-		if (doc.__islocal && !doc.valid_till) {
-			if (frappe.boot.sysdefaults.quotation_valid_till) {
-				this.frm.set_value(
-					"valid_till",
-					frappe.datetime.add_days(
-						doc.transaction_date,
-						frappe.boot.sysdefaults.quotation_valid_till
-					)
-				);
-			} else {
-				this.frm.set_value("valid_till", frappe.datetime.add_months(doc.transaction_date, 1));
-			}
-		}
-
-		if (doc.docstatus == 1 && !["Lost", "Ordered"].includes(doc.status)) {
-			if (
-				frappe.model.can_create("Sales Order") &&
-				(frappe.boot.sysdefaults.allow_sales_order_creation_for_expired_quotation ||
-					!doc.valid_till ||
-					frappe.datetime.get_diff(doc.valid_till, frappe.datetime.get_today()) >= 0)
-			) {
-				this.frm.add_custom_button(__("Sales Order"), () => this.make_sales_order(), __("Create"));
-				cur_frm.page.set_inner_btn_group_as_primary(__("Create"));
-				this.frm.add_custom_button(__("Update Items"), () => {
-					erpnext.utils.update_child_items({
-						frm: this.frm,
-						child_docname: "items",
-						cannot_add_row: false,
-					});
-				});
-			}
-
-			if (doc.status !== "Ordered" && this.frm.has_perm("write")) {
-				this.frm.add_custom_button(__("Set as Lost"), () => {
-					this.frm.trigger("set_as_lost_dialog");
-				});
-			}
-		}
-
-		if (this.frm.doc.docstatus === 0 && frappe.model.can_read("Opportunity")) {
-			this.frm.add_custom_button(
-				__("Opportunity"),
-				function () {
-					erpnext.utils.map_current_doc({
-						method: "erpnext.crm.doctype.opportunity.opportunity.make_quotation",
-						source_doctype: "Opportunity",
-						target: me.frm,
-						setters: [
-							{
-								label: "Party",
-								fieldname: "party_name",
-								fieldtype: "Link",
-								options: me.frm.doc.quotation_to,
-								default: me.frm.doc.party_name || undefined,
-							},
-							{
-								label: "Opportunity Type",
-								fieldname: "opportunity_type",
-								fieldtype: "Link",
-								options: "Opportunity Type",
-								default: me.frm.doc.order_type || undefined,
-							},
-						],
-						get_query_filters: {
-							status: ["not in", ["Lost", "Closed"]],
-							company: me.frm.doc.company,
-						},
-					});
-				},
-				__("Get Items From"),
-				"btn-default"
-			);
-		}
-
-		this.toggle_reqd_lead_customer();
-	}
-
-	make_sales_order() {
-		var me = this;
-
-		let has_alternative_item = this.frm.doc.items.some((item) => item.is_alternative);
-		if (has_alternative_item) {
-			this.show_alternative_items_dialog();
-		} else {
-			frappe.model.open_mapped_doc({
-				method: "erpnext.selling.doctype.quotation.quotation.make_sales_order",
-				frm: me.frm,
-			});
-		}
-	}
-
-	set_dynamic_field_label() {
-		if (this.frm.doc.quotation_to == "Customer") {
-			this.frm.set_df_property("party_name", "label", "Customer");
-			this.frm.fields_dict.party_name.get_query = null;
-		} else if (this.frm.doc.quotation_to == "Lead") {
-			this.frm.set_df_property("party_name", "label", "Lead");
-			this.frm.fields_dict.party_name.get_query = function () {
-				return { query: "erpnext.controllers.queries.lead_query" };
-			};
-		} else if (this.frm.doc.quotation_to == "Prospect") {
-			this.frm.set_df_property("party_name", "label", "Prospect");
-			this.frm.fields_dict.party_name.get_query = null;
-		}
-	}
-
-	toggle_reqd_lead_customer() {
-		var me = this;
-
-		// to overwrite the customer_filter trigger from queries.js
-		this.frm.toggle_reqd("party_name", this.frm.doc.quotation_to);
-		this.frm.set_query("customer_address", this.address_query);
-		this.frm.set_query("shipping_address_name", this.address_query);
-	}
-
-	tc_name() {
-		this.get_terms();
-	}
-
-	address_query(doc) {
+	address_query: function (doc) {
 		return {
 			query: "frappe.contacts.doctype.address.address.address_query",
 			filters: {
-				link_doctype: frappe.dynamic_link.doctype,
+				link_doctype: doc.quotation_to,
 				link_name: doc.party_name,
 			},
 		};
-	}
+	},
 
-	validate_company_and_party(party_field) {
-		if (!this.frm.doc.quotation_to) {
-			frappe.msgprint(
-				__("Please select a value for {0} quotation_to {1}", [
-					this.frm.doc.doctype,
-					this.frm.doc.name,
-				])
-			);
-			return false;
-		} else if (this.frm.doc.quotation_to == "Lead") {
-			return true;
-		} else {
-			return super.validate_company_and_party(party_field);
-		}
-	}
-
-	get_lead_details() {
-		var me = this;
-		if (!this.frm.doc.quotation_to === "Lead") {
-			return;
-		}
-
-		frappe.call({
-			method: "erpnext.crm.doctype.lead.lead.get_lead_details",
-			args: {
-				lead: this.frm.doc.party_name,
-				posting_date: this.frm.doc.transaction_date,
-				company: this.frm.doc.company,
-				doctype: this.frm.doc.doctype,
-			},
-			callback: function (r) {
-				if (r.message) {
-					me.frm.updating_party_details = true;
-					me.frm.set_value(r.message);
-					me.frm.refresh();
-					me.frm.updating_party_details = false;
-				}
-			},
-		});
-	}
-
-	show_alternative_items_dialog() {
-		let me = this;
-
-		const table_fields = [
-			{
-				fieldtype: "Data",
-				fieldname: "name",
-				label: __("Name"),
-				read_only: 1,
-			},
-			{
-				fieldtype: "Link",
-				fieldname: "item_code",
-				options: "Item",
-				label: __("Item Code"),
-				read_only: 1,
-				in_list_view: 1,
-				columns: 2,
-				formatter: (value, df, options, doc) => {
-					return doc.is_alternative ? `<span class="indicator yellow">${value}</span>` : value;
-				},
-			},
-			{
-				fieldtype: "Text Editor",
-				fieldname: "description",
-				label: __("Description"),
-				in_list_view: 1,
-				read_only: 1,
-			},
-			{
-				fieldtype: "Currency",
-				fieldname: "amount",
-				label: __("Amount"),
-				options: "currency",
-				in_list_view: 1,
-				read_only: 1,
-			},
-			{
-				fieldtype: "Check",
-				fieldname: "is_alternative",
-				label: __("Is Alternative"),
-				read_only: 1,
-			},
-		];
-
-		this.data = this.frm.doc.items
-			.filter((item) => item.is_alternative || item.has_alternative_item)
-			.map((item) => {
-				return {
-					name: item.name,
-					item_code: item.item_code,
-					description: item.description,
-					amount: item.amount,
-					is_alternative: item.is_alternative,
-				};
-			});
-
+	set_as_lost_dialog: function (frm) {
 		const dialog = new frappe.ui.Dialog({
-			title: __("Select Alternative Items for Sales Order"),
+			title: __("Set as Lost"),
 			fields: [
 				{
-					fieldname: "info",
-					fieldtype: "HTML",
-					read_only: 1,
-				},
-				{
-					fieldname: "alternative_items",
-					fieldtype: "Table",
-					cannot_add_rows: true,
-					cannot_delete_rows: true,
-					in_place_edit: true,
-					reqd: 1,
-					data: this.data,
-					description: __("Select an item from each set to be used in the Sales Order."),
-					get_data: () => {
-						return this.data;
-					},
-					fields: table_fields,
+					fieldtype: "Small Text",
+					label: __("Detailed Reason"),
+					fieldname: "detailed_reason",
 				},
 			],
 			primary_action: function () {
-				frappe.model.open_mapped_doc({
-					method: "erpnext.selling.doctype.quotation.quotation.make_sales_order",
-					frm: me.frm,
-					args: {
-						selected_items: dialog.fields_dict.alternative_items.grid.get_selected_children(),
+				const values = dialog.get_values();
+				frm.call({
+					doc: frm.doc,
+					method: "declare_enquiry_lost",
+					args: { detailed_reason: values.detailed_reason },
+					callback: function (r) {
+						dialog.hide();
+						frm.reload_doc();
 					},
 				});
-				dialog.hide();
 			},
-			primary_action_label: __("Continue"),
+			primary_action_label: __("Declare Lost"),
 		});
-
-		dialog.fields_dict.info.$wrapper.html(
-			`<p class="small text-muted">
-				<span class="indicator yellow"></span>
-				${__("Alternative Items")}
-			</p>`
-		);
 		dialog.show();
-	}
+	},
 
-	disable_customer_if_creating_from_opportunity(doc) {
-		if (doc.opportunity) {
-			this.frm.set_df_property("party_name", "read_only", 1);
-		}
-	}
-};
+	calculate_row_amount: function (frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		frappe.model.set_value(cdt, cdn, "amount", flt(row.qty) * flt(row.rate));
+		frm.events.calculate_totals(frm);
+	},
 
-cur_frm.script_manager.make(erpnext.selling.QuotationController);
+	calculate_totals: function (frm) {
+		let total_qty = 0;
+		let total = 0;
+		(frm.doc.items || []).forEach((row) => {
+			total_qty += flt(row.qty);
+			total += flt(row.amount);
+		});
+		frm.set_value("total_qty", total_qty);
+		frm.set_value("total", total);
+		frm.set_value("net_total", total);
+		frm.set_value("grand_total", total);
+	},
+});
 
-frappe.ui.form.on(
-	"Quotation Item",
-	"items_on_form_rendered",
-	"packed_items_on_form_rendered",
-	function (frm, cdt, cdn) {
-		// enable tax_amount field if Actual
-	}
-);
+frappe.ui.form.on("GM Quotation Item", {
+	item_code: function (frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!row.item_code) return;
+		frappe.db
+			.get_value("GM Item", row.item_code, ["item_name", "description", "stock_uom", "item_group"])
+			.then((r) => {
+				const item = r.message || {};
+				frappe.model.set_value(cdt, cdn, {
+					item_name: item.item_name,
+					description: item.description,
+					stock_uom: item.stock_uom,
+					uom: row.uom || item.stock_uom,
+					conversion_factor: row.conversion_factor || 1,
+					item_group: item.item_group,
+					qty: row.qty || 1,
+				});
+			});
+	},
 
-frappe.ui.form.on("Quotation Item", "stock_balance", function (frm, cdt, cdn) {
-	var d = frappe.model.get_doc(cdt, cdn);
-	frappe.route_options = { item_code: d.item_code };
-	frappe.set_route("query-report", "Stock Balance");
+	qty: function (frm, cdt, cdn) {
+		frm.events.calculate_row_amount(frm, cdt, cdn);
+	},
+
+	rate: function (frm, cdt, cdn) {
+		frm.events.calculate_row_amount(frm, cdt, cdn);
+	},
+
+	items_remove: function (frm) {
+		frm.events.calculate_totals(frm);
+	},
 });

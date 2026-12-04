@@ -144,7 +144,7 @@
    "set_only_once": 1
   },
   {
-   "default": "Customer",
+   "default": "GM Customer",
    "fieldname": "quotation_to",
    "fieldtype": "Link",
    "in_standard_filter": 1,
@@ -307,7 +307,7 @@
   },
   {
    "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.currency && doc.currency != erpnext.get_currency(doc.company)",
+   "collapsible_depends_on": "eval:doc.currency && doc.currency != frappe.defaults.get_default(\"currency\")",
    "fieldname": "currency_and_price_list",
    "fieldtype": "Section Break",
    "label": "Currency and Price List",

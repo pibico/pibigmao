@@ -3,9 +3,6 @@ import frappe
 
 UNUSED_INDEXES = [
 	("GM Delivery Note", ["customer", "is_return", "return_against"]),
-	("Sales Invoice", ["customer", "is_return", "return_against"]),
-	("Purchase Invoice", ["supplier", "is_return", "return_against"]),
-	("Purchase Receipt", ["supplier", "is_return", "return_against"]),
 ]
 
 
