@@ -68,7 +68,7 @@ class GMWorkOrder(Document):
       employee = frappe.db.get_value('GM Worker', self.responsible, 'employee')
       if employee:
         # Fetch the user_id from Employee
-        user_id = frappe.db.get_value('Employee', employee, 'user_id')
+        user_id = frappe.db.get_value('GM Employee', employee, 'user_id')
         if user_id:
           recipient = frappe.db.get_value('User', user_id, 'email')
           if recipient:

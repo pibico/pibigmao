@@ -1,26 +1,29 @@
 # Pendientes del clonado
 
-Generado en la fase 3a (2026-12-04) y actualizado en la fase 3b (2026-12-04).
+Generado en la fase 3a (2026-12-04) y actualizado en las fases 3b y 3c (2026-12-04).
 
 - **Fase 3a:** se copiaron los 15 doctypes de ERPNext en `gmao_erpnext/doctype/` con su nombre GM.
 - **Fase 3b:** se adaptó el código para que funcione solo con Frappe. No queda ningún import ni llamada a erpnext, y las referencias a otros clones usan su nombre GM. La lista de líneas con erpnext de la 3a (antigua sección 2) y la de nombres ERPNext de otros clones (antigua sección 3) ya están resueltas y se han quitado de este fichero; se pueden consultar en el commit de la fase 3a.
+- **Fase 3c:** el resto de pibigmao (doctypes GM de mobilytics, custom fields, utils.py, gm_work_order.py, gm_asset_range.js, gm_asset.js, Custom HTML Blocks y workspaces) apunta a los clones; limpieza aprobada hecha. Detalle en la sección 3.
 
 ## 1. Pendientes abiertos
 
 - ~~**`quotation_to` de GM Quotation:** tiene `default: "Customer"` y es el puntero del Dynamic Link `party_name`. Con solo Frappe + pibigmao no existe el doctype "Customer"; habrá que cambiarlo a "GM Customer" (la regla 7 mantiene los Dynamic Links de momento). Lo mismo para los valores de `prevdoc_doctype` en GM Quotation Item.~~ **Resuelto en 3b:** default "GM Customer" en `quotation_to` y `prevdoc_doctype`, y set_query que solo deja GM Customer.
 - **Roles de ERPNext en los permisos** de los clones (Sales User, Stock Manager, Projects User, HR User, Accounts User…): Frappe los crea al instalar (`make_module_and_roles`). Decidir si se cambian por GMAO Administrator / GMAO User o se dejan.
-- **Orden de instalación:** `check_link_table_options` exige que el doctype del Link ya exista al sincronizar. Comprobarlo en la fase 4 (los clones se enlazan entre sí, por ejemplo GM Company ↔ GM Warehouse).
+- ~~**Orden de instalación:** `check_link_table_options` exige que el doctype del Link ya exista al sincronizar. Comprobarlo en la fase 4 (los clones se enlazan entre sí, por ejemplo GM Company ↔ GM Warehouse).~~ **Resuelto (comprobado en 3c):** al instalar, Frappe importa los DocType con `import_doc`, que pone `ignore_links` e `ignore_validate`, así que `check_link_table_options` no se ejecuta y el orden no importa.
 - ~~**Heatmap de GM Project:** `get_timeline_data` en `gm_project.py` consulta `tabTimesheet Detail`; hay que pasarla a `tabGM Timesheet Detail` o quitar el heatmap.~~ **Resuelto en 3b:** `get_timeline_data` lee de GM Timesheet Detail.
 - ~~**Campos borrados que el código sigue usando** (items de GM Delivery Note, taxes, price list, cost_center, accounts…): aparecerán al adaptar cada fichero.~~ **Resuelto en 3b** (ver sección 2).
 - **Ficheros copiados sin tocar:** `test_records.json` (siguen con los nombres de ERPNext y campos borrados; no hay `test_*.py` que los use), `README.md`, `help.md`, `gm_project_dashboard.html`, `gm_item/templates/*.html` y `gm_delivery_note/patches/` (el patch no está en `patches.txt`, así que no se ejecuta).
-- **Fuera de la fase 3a**, según `DECISIONES_CLONADO_pibigmao.md`: pasar los custom fields de Project/Employee a campos normales de GM Project/GM Employee; crear los custom fields gm_position/gm_latitude/gm_longitude sobre Address; cambiar los Link del resto de pibigmao, utils.py, gm_work_order.py, gm_asset_range.js, gm_asset.js, Custom HTML Blocks y workspaces a los nombres GM; la limpieza aprobada.
-
+- ~~**Fuera de la fase 3a**, según `DECISIONES_CLONADO_pibigmao.md`: pasar los custom fields de Project/Employee a campos normales de GM Project/GM Employee; crear los custom fields gm_position/gm_latitude/gm_longitude sobre Address; cambiar los Link del resto de pibigmao, utils.py, gm_work_order.py, gm_asset_range.js, gm_asset.js, Custom HTML Blocks y workspaces a los nombres GM; la limpieza aprobada.~~ **Resuelto en 3c** (ver sección 3).
 - **Roles:** en `gm_employee.py`, "Employee" es un **rol**, no el doctype, y se mantiene así. `update_user` solo lo añade si el rol existe en el site.
 - **`set_expired_status` de GM Quotation:** no está programado en `hooks.py` (scheduler).
 - **Patch `gm_delivery_note/patches/drop_unused_return_against_index.py`:** no está en `patches.txt`.
 - **Campos que siguen en los JSON pero ya no tienen lógica** (por ejemplo `collect_progress` de GM Project, `loyalty_program_tier` de GM Customer, `enable_perpetual_inventory` y el histórico de ventas de GM Company, `total_billed_*`/`per_billed` de GM Timesheet): se pueden quitar del JSON más adelante.
 - **Moneda en GM Delivery Note y GM Quotation:** el `collapsible_depends_on` de la sección de moneda compara con `frappe.defaults.get_default("currency")` (antes era `erpnext.get_currency(doc.company)`, la moneda de la compañía).
 - **Menciones de erpnext sin efecto:** la `documentation_url` de un campo de `gm_item.json`, el fieldname `erpnext_user` (Section Break) de `gm_employee.json` y un docstring de `gm_employee.py`.
+- **Rol "Customer"** (sección 3, punto 7): se crea solo al instalar, con acceso a escritorio. Paco tiene que decidir si se mantiene así o se crea como fixture con otra configuración.
+- **Piezas de otra app en el workspace GMAO Settings** (sección 3, punto 7): Mail Signature, los informes "CONSULTA DE PARTES A VALIDAR" y "ESTADO DE PARTES" y la URL `/app/aid-revisar-actividad` siguen en las dos copias del workspace. La llamada a `aid_timesheet_detail_from_gm` sigue en el bloque GM Mobilytics AIoT. Quitarlos o sustituirlos cuando Paco lo decida.
+- **`fetch_from` de `uom` en GM Material Item:** se ha quitado (era "."). Si se quiere que la UOM se rellene sola al elegir el artículo, el valor sería `item.stock_uom`.
 
 ## 2. Fase 3b: funcionalidad quitada o adaptada, por doctype
 
@@ -233,3 +236,54 @@ Los `test_records.json` no se han tocado en ningún doctype.
 - tree.js: get_tree_nodes -> pibigmao; filtro company de Select con erpnext.utils.get_tree_options/get_tree_default -> Link a GM Company con root_label "All Companies"; breadcrumb "Hr" -> "GMAO ERPNext".
 - list.js: quitados branch, department, designation de add_fields (campos borrados).
 
+## 3. Fase 3c: mobilytics apunta a los clones
+
+### Links de los doctypes GM de mobilytics (17)
+- GM Asset Range: `customer` → GM Customer, `project` → GM Project.
+- GM Data Item, GM Data Type, GM Datasheet Item y GM Reading Item: `uom` → GM UOM.
+- GM Material Item: `item` → GM Item, `item_group` → GM Item Group, `uom` → GM UOM.
+- GM Worker: `default_warehouse` → GM Warehouse, `company` → GM Company, `employee` → GM Employee.
+- GM Asset: `project` → GM Project.
+- GM Intervention: `project` → GM Project, `customer` → GM Customer.
+- GM Work Order: `project` → GM Project, `delivery_note` → GM Delivery Note.
+
+### Custom fields
+- **Pasan a campos normales de GM Project** (y salen de `fixtures/custom_field.json`): `gm_project_code` (tras `naming_series`), `gm_address`, `gm_company` (→ GM Company) y `gm_product_line` (tras `priority`, porque `department` no existe en el clon), y `gm_location_section` y `gm_locations` (tras `column_break_14`, porque `sales_order` no existe en el clon).
+- **Pasan a campos normales de GM Employee:** `gm_alias` (tras `date_of_joining`), `gm_short_number` (tras `cell_number`) y `gm_other_mobile`.
+- **Se quedan como custom fields sobre File:** `gm_file_description` y `gm_goto_document`.
+- **Nuevos custom fields sobre Address** (module GMAO Settings, mismo formato que los existentes): `gm_latitude` (Data, tras `pincode`), `gm_longitude` (Data) y `gm_position` (Geolocation). Los tipos son provisionales.
+- **`fetch_from` `address.ai_*` → `address.gm_*`:** GM Location Item `position`, GM Asset `address_location`, GM Work Order `latitude` y `longitude`.
+
+### Código
+- `gmao_settings/utils.py`: `parenttype='GM Project'` (2 consultas), User Permission `allow: "GM Customer"` y `get_value('GM Employee', …)`.
+- `gm_work_order.py`: `get_value('GM Employee', …)`.
+- `gm_asset_range.js`: `get_doc('GM Project', …)`.
+- `gm_asset.js`: `address.postal_code` → `address.pincode`.
+
+### Custom HTML Blocks
+- Solo cambian las referencias a doctypes: `frappe.db.get_list/get_doc/get_value(…)`, `options:` y `doctype:`.
+  - GM Obras: Project (2).
+  - GM Mobilytics AIoT: Project, Employee, Item (2), Item Group y UOM.
+  - GM Mobilytics Plus: Project (3), Employee (4), Item (2), Item Group, UOM, Activity Type → GM Project Activity Type, Task y Timesheet (3).
+  - GM Mobilytics Customer: no tenía referencias a doctypes clonados. Solo tenía el rol "Customer" y la clave de traducción "Customer", que se quedan.
+- No se tocan las etiquetas `__()`, los nombres de pestaña (`Timesheet` en Plus), las claves de traducción ni los roles.
+- Borrado el bloque "GM Mobilytics Customer_OLD".
+
+### Workspace GMAO Settings (las dos copias: `fixtures/workspace.json` y `gmao_settings/workspace/gmao_settings/gmao_settings.json`)
+- `link_to`: Item, UOM, Warehouse, Timesheet, Project, Quotation y Customer → su nombre GM. Las etiquetas no cambian.
+
+### Limpieza
+- Borrado el módulo vacío "GMAO Customer" (carpeta `gmao_customer/` y línea de `modules.txt`).
+- `gm_material_item.json`: quitado `"fetch_from": "."` de `uom`.
+- `hooks.py`: el bloque `user_data_fields` de la plantilla (con `{doctype_1}`…) queda comentado, como en las apps nuevas de Frappe. Activo daba error al borrar datos personales.
+
+### Punto 7: rol "Customer" y piezas de otra app. ¿Rompen la instalación?
+Revisado en el código de Frappe 15:
+- **Rol "Customer"** (permisos de GM Work Order y GM Inspection Log y roles del bloque GM Mobilytics Customer): **no rompe nada**.
+  - Al sincronizar GM Work Order, `DocType.on_update` llama a `make_module_and_roles`, que crea los roles que falten (con `desk_access = 1`).
+  - El bloque se importa como fixture con `ignore_links`.
+  - **No se ha creado fixture.**
+- **Workspace (Mail Signature, informes "CONSULTA DE PARTES A VALIDAR" y "ESTADO DE PARTES", URL `/app/aid-revisar-actividad`):** **no rompen nada**.
+  - **Instalación:** el workspace del módulo se importa con `import_doc` (`ignore_links` + `ignore_validate`), y el fixture también con `ignore_links`. `Workspace.validate` solo hace `frappe.get_value("Report", …)`, que devuelve None si el informe no existe.
+  - **Uso:** `desk/desktop.py` oculta los enlaces y los atajos que el usuario no puede ver. El Administrator sí los ve, y fallan al hacer clic. **Se dejan.**
+- **`aid_timesheet_detail_from_gm`** (bloque GM Mobilytics AIoT): es un `frappe.call` en el navegador. Solo falla al usarlo, nunca al instalar. **Se deja.**

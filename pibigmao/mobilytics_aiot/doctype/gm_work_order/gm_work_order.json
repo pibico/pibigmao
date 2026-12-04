@@ -65,7 +65,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Project",
-   "options": "Project",
+   "options": "GM Project",
    "reqd": 1
   },
   {
@@ -220,7 +220,7 @@
    "fieldname": "delivery_note",
    "fieldtype": "Link",
    "label": "Delivery Note",
-   "options": "Delivery Note"
+   "options": "GM Delivery Note"
   },
   {
    "fieldname": "cb_details",
@@ -336,13 +336,13 @@
    "label": "Signatures"
   },
   {
-   "fetch_from": "address.ai_latitude",
+   "fetch_from": "address.gm_latitude",
    "fieldname": "latitude",
    "fieldtype": "Data",
    "label": "Latitude"
   },
   {
-   "fetch_from": "address.ai_longitude",
+   "fetch_from": "address.gm_longitude",
    "fieldname": "longitude",
    "fieldtype": "Data",
    "label": "Longitude"

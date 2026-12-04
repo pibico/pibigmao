@@ -100,7 +100,7 @@ frappe.ui.form.on('GM Asset Range', {
   project: function(frm) {
     if (frm.doc.project) {
       // Get the project document to check its gm_locations
-      frappe.db.get_doc('Project', frm.doc.project)
+      frappe.db.get_doc('GM Project', frm.doc.project)
         .then(project_doc => {
           let location_names = project_doc.gm_locations.map(location => location.address);
           

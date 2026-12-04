@@ -46,7 +46,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Customer",
-   "options": "Customer"
+   "options": "GM Customer"
   },
   {
    "fieldname": "section_break_9s4es",
@@ -90,7 +90,7 @@
    "fieldname": "project",
    "fieldtype": "Link",
    "label": "Project",
-   "options": "Project"
+   "options": "GM Project"
   },
   {
    "depends_on": "eval:!doc.standard;",

@@ -43,7 +43,7 @@
    "fieldname": "default_warehouse",
    "fieldtype": "Link",
    "label": "Default Warehouse",
-   "options": "Warehouse"
+   "options": "GM Warehouse"
   },
   {
    "fieldname": "resource_type",
@@ -59,14 +59,14 @@
    "fieldname": "company",
    "fieldtype": "Link",
    "label": "Company",
-   "options": "Company"
+   "options": "GM Company"
   },
   {
    "fieldname": "employee",
    "fieldtype": "Link",
    "ignore_user_permissions": 1,
    "label": "Employee",
-   "options": "Employee"
+   "options": "GM Employee"
   },
   {
    "fieldname": "cb_01",

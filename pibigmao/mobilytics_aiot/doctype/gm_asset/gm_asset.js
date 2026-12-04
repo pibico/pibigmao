@@ -124,7 +124,7 @@ frappe.ui.form.on('GM Asset', {
       frappe.db.get_doc("Address", frm.doc.address).then(address => {
         // Fallback for undefined fields with empty string
         const address_line1 = address.address_line1 || '';
-        const postal_code = address.postal_code || '';
+        const postal_code = address.pincode || '';
         const city = address.city || '';
         const state = address.state || '';
         const country = address.country || '';

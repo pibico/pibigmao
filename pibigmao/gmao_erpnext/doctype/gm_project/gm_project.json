@@ -9,6 +9,7 @@
  "engine": "InnoDB",
  "field_order": [
   "naming_series",
+  "gm_project_code",
   "project_name",
   "status",
   "is_active",
@@ -18,9 +19,14 @@
   "expected_start_date",
   "expected_end_date",
   "priority",
+  "gm_address",
+  "gm_company",
+  "gm_product_line",
   "customer_details",
   "customer",
   "column_break_14",
+  "gm_location_section",
+  "gm_locations",
   "users_section",
   "copied_from",
   "section_break0",
@@ -133,6 +139,27 @@
    "options": "Medium\nLow\nHigh"
   },
   {
+   "fieldname": "gm_address",
+   "fieldtype": "Link",
+   "label": "Address",
+   "options": "Address"
+  },
+  {
+   "fieldname": "gm_company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "GM Company"
+  },
+  {
+   "fieldname": "gm_product_line",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Product Line",
+   "options": "\nClimatización\nContraincendios\nIntegral"
+  },
+  {
    "collapsible": 1,
    "fieldname": "customer_details",
    "fieldtype": "Section Break",
@@ -155,6 +182,18 @@
   {
    "fieldname": "column_break_14",
    "fieldtype": "Column Break"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "gm_location_section",
+   "fieldtype": "Section Break",
+   "label": "Location Section"
+  },
+  {
+   "fieldname": "gm_locations",
+   "fieldtype": "Table",
+   "label": "Locations",
+   "options": "GM Location Item"
   },
   {
    "collapsible": 1,
@@ -393,6 +432,13 @@
    "print_hide": 1,
    "reqd": 1,
    "set_only_once": 1
+  },
+  {
+   "fieldname": "gm_project_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project Code"
   },
   {
    "depends_on": "collect_progress",

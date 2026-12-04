@@ -50,7 +50,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Project",
-   "options": "Project",
+   "options": "GM Project",
    "reqd": 1
   },
   {
@@ -113,7 +113,7 @@
    "options": "Address"
   },
   {
-   "fetch_from": "address.ai_position",
+   "fetch_from": "address.gm_position",
    "fieldname": "address_location",
    "fieldtype": "Geolocation",
    "label": "Address Location",

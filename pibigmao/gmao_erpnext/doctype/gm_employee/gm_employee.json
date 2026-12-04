@@ -24,6 +24,7 @@
   "salutation",
   "column_break1",
   "date_of_joining",
+  "gm_alias",
   "image",
   "status",
   "erpnext_user",
@@ -46,6 +47,8 @@
   "date_of_retirement",
   "contact_details",
   "cell_number",
+  "gm_short_number",
+  "gm_other_mobile",
   "column_break_40",
   "personal_email",
   "company_email",
@@ -241,6 +244,13 @@
    "reqd": 1
   },
   {
+   "fieldname": "gm_alias",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Alias",
+   "translatable": 1
+  },
+  {
    "allow_in_quick_entry": 1,
    "fieldname": "emergency_contact_details",
    "fieldtype": "Section Break",
@@ -390,6 +400,18 @@
    "fieldtype": "Data",
    "label": "Mobile",
    "options": "Phone"
+  },
+  {
+   "fieldname": "gm_short_number",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Short Number"
+  },
+  {
+   "fieldname": "gm_other_mobile",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Other Mobile"
   },
   {
    "fieldname": "prefered_contact_email",

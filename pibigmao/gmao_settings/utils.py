@@ -61,7 +61,7 @@ def get_first_related_project(address):
     SELECT parent
     FROM `tabGM Location Item`
     WHERE address=%s
-    AND parenttype='Project'
+    AND parenttype='GM Project'
     LIMIT 1
   """, address, as_dict=True)
   
@@ -80,7 +80,7 @@ def get_addresses_from_project(project):
       `tabGM Location Item`
     WHERE 
       parent=%s
-      AND parenttype='Project'
+      AND parenttype='GM Project'
   """, project, as_dict=False)
   
   # Flatten the list of tuples
@@ -665,7 +665,7 @@ def get_user_customer_permissions(user):
         "User Permission",
         filters={
             "user": user,
-            "allow": "Customer"
+            "allow": "GM Customer"
         },
         fields=["for_value"]
     )
@@ -675,7 +675,7 @@ def get_user_customer_permissions(user):
 @frappe.whitelist()
 def get_assigned_work_orders_count():
     # Get the current user's employee
-    employee_name = frappe.db.get_value('Employee', {'user_id': frappe.session.user}, 'name')  
+    employee_name = frappe.db.get_value('GM Employee', {'user_id': frappe.session.user}, 'name')  
     if not employee_name:
         return 0  # No employee found for the user
     # Get the GM Worker associated with the employee

@@ -24,7 +24,7 @@
    "fieldtype": "Column Break"
   },
   {
-   "fetch_from": "address.ai_position",
+   "fetch_from": "address.gm_position",
    "fieldname": "position",
    "fieldtype": "Geolocation",
    "label": "Position"
