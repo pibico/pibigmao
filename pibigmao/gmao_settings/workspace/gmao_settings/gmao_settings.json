@@ -239,7 +239,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Documentos",
-   "link_count": 7,
+   "link_count": 6,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -303,19 +303,9 @@
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Mail Signature",
-   "link_count": 0,
-   "link_to": "Mail Signature",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
   }
  ],
- "modified": "2026-01-28 19:59:44.086555",
+ "modified": "2026-12-09 10:44:52.917244",
  "modified_by": "Administrator",
  "module": "GMAO Settings",
  "name": "GMAO Settings",
