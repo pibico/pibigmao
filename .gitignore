@@ -4,3 +4,8 @@
 *.swp
 tags
 pibigmao/docs/current
+__pycache__/
+node_modules/
+.env
+*.log
+pibigmao/public/dist/
